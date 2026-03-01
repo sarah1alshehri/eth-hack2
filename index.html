@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS615 | L2: Reconnaissance & Footprinting</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Tajawal:wght@300;400;700;900&family=JetBrains+Mono:wght@400;700&family=Cairo:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #020408;
+  --bg2: #060d14;
+  --panel: #0a1520;
+  --panel2: #0d1e2e;
+  --border: rgba(0,212,255,0.15);
+  --cyan: #00d4ff;
+  --green: #00ff88;
+  --orange: #ff8c00;
+  --red: #ff3355;
+  --purple: #a855f7;
+  --gold: #ffd700;
+  --text: #c8d8e8;
+  --text2: #6a8aaa;
+  --glow-cyan: 0 0 20px rgba(0,212,255,0.4);
+  --glow-green: 0 0 20px rgba(0,255,136,0.4);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cairo', 'Tajawal', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  direction: rtl;
+}
+
+/* ANIMATED BACKGROUND */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: 
+    radial-gradient(ellipse at 20% 20%, rgba(0,212,255,0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(168,85,247,0.05) 0%, transparent 50%),
+    repeating-linear-gradient(0deg, transparent, transparent 50px, rgba(0,212,255,0.02) 50px, rgba(0,212,255,0.02) 51px),
+    repeating-linear-gradient(90deg, transparent, transparent 50px, rgba(0,212,255,0.02) 50px, rgba(0,212,255,0.02) 51px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* HEADER */
+.header {
+  position: sticky; top: 0; z-index: 1000;
+  background: rgba(2,4,8,0.95);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+}
+.header-inner {
+  max-width: 1400px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 64px; gap: 20px;
+}
+.logo {
+  font-family: 'Orbitron', monospace;
+  font-size: 13px; font-weight: 900;
+  color: var(--cyan);
+  text-shadow: var(--glow-cyan);
+  letter-spacing: 2px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.logo span { color: var(--green); }
+
+/* NAV TABS */
+.nav-tabs {
+  display: flex; gap: 2px;
+  overflow-x: auto; flex: 1;
+  scrollbar-width: none;
+}
+.nav-tabs::-webkit-scrollbar { display: none; }
+.nav-tab {
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text2);
+  font-family: 'Cairo', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.nav-tab:hover { border-color: var(--border); color: var(--cyan); }
+.nav-tab.active {
+  background: rgba(0,212,255,0.1);
+  border-color: var(--cyan);
+  color: var(--cyan);
+  text-shadow: var(--glow-cyan);
+}
+
+/* MAIN */
+main { max-width: 1400px; margin: 0 auto; padding: 30px 20px; position: relative; z-index: 1; }
+
+/* SECTIONS */
+.section { display: none; }
+.section.active { display: block; animation: fadeIn 0.4s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* SECTION TITLE */
+.section-title {
+  text-align: center; margin-bottom: 30px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.section-title h1 {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(20px, 4vw, 32px);
+  color: var(--cyan);
+  text-shadow: var(--glow-cyan);
+  margin-bottom: 8px;
+}
+.section-title p { color: var(--text2); font-size: 15px; }
+
+/* CARDS GRID */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 20px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.card:hover { border-color: rgba(0,212,255,0.4); transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+.card:hover::before { opacity: 1; }
+.card-tag {
+  display: inline-block; padding: 3px 10px;
+  border-radius: 4px; font-size: 11px; font-weight: 700;
+  margin-bottom: 12px; letter-spacing: 1px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.tag-cyan { background: rgba(0,212,255,0.15); color: var(--cyan); border: 1px solid rgba(0,212,255,0.3); }
+.tag-green { background: rgba(0,255,136,0.15); color: var(--green); border: 1px solid rgba(0,255,136,0.3); }
+.tag-orange { background: rgba(255,140,0,0.15); color: var(--orange); border: 1px solid rgba(255,140,0,0.3); }
+.tag-red { background: rgba(255,51,85,0.15); color: var(--red); border: 1px solid rgba(255,51,85,0.3); }
+.tag-purple { background: rgba(168,85,247,0.15); color: var(--purple); border: 1px solid rgba(168,85,247,0.3); }
+.tag-gold { background: rgba(255,215,0,0.15); color: var(--gold); border: 1px solid rgba(255,215,0,0.3); }
+
+.card h3 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px; color: #fff;
+  margin-bottom: 6px;
+}
+.card .arabic { font-size: 14px; color: var(--cyan); margin-bottom: 12px; font-weight: 700; }
+.card p { font-size: 14px; color: var(--text); line-height: 1.7; margin-bottom: 8px; }
+.card p.ar { color: var(--text2); font-size: 13px; line-height: 1.8; }
+
+/* CMD BOX */
+.cmd {
+  background: #000;
+  border: 1px solid rgba(0,255,136,0.3);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 10px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--green);
+  position: relative;
+  overflow-x: auto;
+  direction: ltr;
+  text-align: left;
+}
+.cmd .comment { color: #666; }
+.cmd .flag { color: var(--orange); }
+.cmd .domain { color: var(--cyan); }
+.cmd::before {
+  content: '$ ';
+  color: var(--green);
+}
+
+/* CMD COPY BUTTON */
+.cmd-wrapper { position: relative; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  padding: 4px 10px;
+  background: rgba(0,255,136,0.1);
+  border: 1px solid rgba(0,255,136,0.3);
+  border-radius: 4px;
+  color: var(--green); font-size: 11px;
+  cursor: pointer; font-family: 'JetBrains Mono', monospace;
+  transition: all 0.2s;
+  direction: ltr;
+}
+.copy-btn:hover { background: rgba(0,255,136,0.25); }
+
+/* SEARCH BOX */
+.search-box {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: 'Cairo', sans-serif;
+  font-size: 14px;
+  margin-bottom: 20px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-box:focus { border-color: var(--cyan); }
+.search-box::placeholder { color: var(--text2); }
+
+/* FILTER PILLS */
+.filter-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.pill {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--text2);
+  font-family: 'Cairo', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.pill:hover { border-color: var(--cyan); color: var(--cyan); }
+.pill.active { background: rgba(0,212,255,0.15); border-color: var(--cyan); color: var(--cyan); }
+
+/* FLASHCARD */
+.flashcard-wrapper { perspective: 1000px; max-width: 700px; margin: 0 auto 30px; }
+.flashcard {
+  width: 100%; height: 280px;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.4,0,0.2,1);
+  cursor: pointer;
+}
+.flashcard.flipped { transform: rotateY(180deg); }
+.flashcard-face {
+  position: absolute; inset: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 30px;
+  backface-visibility: hidden;
+  text-align: center;
+}
+.flashcard-face.back {
+  transform: rotateY(180deg);
+  background: var(--panel2);
+  border-color: rgba(0,255,136,0.3);
+}
+.flashcard-face .en { font-family: 'JetBrains Mono', monospace; font-size: 22px; color: var(--cyan); margin-bottom: 8px; }
+.flashcard-face .ar { font-size: 18px; color: var(--gold); margin-bottom: 14px; }
+.flashcard-face .def { font-size: 14px; color: var(--text); line-height: 1.7; }
+.flashcard-face .def-ar { font-size: 13px; color: var(--text2); line-height: 1.8; margin-top: 8px; }
+.flashcard-face .hint { font-size: 12px; color: var(--text2); margin-top: 16px; }
+
+.fc-controls { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.fc-nav { display: flex; gap: 8px; }
+
+/* BUTTONS */
+.btn {
+  padding: 10px 22px;
+  border-radius: 8px;
+  border: none;
+  font-family: 'Cairo', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-cyan { background: rgba(0,212,255,0.15); border: 1px solid var(--cyan); color: var(--cyan); }
+.btn-cyan:hover { background: rgba(0,212,255,0.3); box-shadow: var(--glow-cyan); }
+.btn-green { background: rgba(0,255,136,0.15); border: 1px solid var(--green); color: var(--green); }
+.btn-green:hover { background: rgba(0,255,136,0.3); box-shadow: var(--glow-green); }
+.btn-orange { background: rgba(255,140,0,0.15); border: 1px solid var(--orange); color: var(--orange); }
+.btn-orange:hover { background: rgba(255,140,0,0.3); }
+.btn-red { background: rgba(255,51,85,0.15); border: 1px solid var(--red); color: var(--red); }
+.btn-red:hover { background: rgba(255,51,85,0.3); }
+.btn-purple { background: rgba(168,85,247,0.15); border: 1px solid var(--purple); color: var(--purple); }
+.btn-purple:hover { background: rgba(168,85,247,0.3); }
+
+.fc-counter {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text2); font-size: 14px;
+  padding: 8px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* QUIZ */
+.quiz-progress {
+  background: rgba(0,212,255,0.1);
+  border-radius: 4px; height: 6px; margin-bottom: 8px;
+  overflow: hidden;
+}
+.quiz-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  border-radius: 4px;
+  transition: width 0.4s ease;
+}
+.quiz-meta {
+  display: flex; justify-content: space-between;
+  font-size: 13px; color: var(--text2);
+  margin-bottom: 24px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.quiz-q {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.quiz-q .q-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; color: var(--cyan); margin-bottom: 12px;
+}
+.quiz-q .q-text { font-size: 16px; color: #fff; font-weight: 700; margin-bottom: 6px; }
+.quiz-q .q-text-ar { font-size: 14px; color: var(--text2); margin-bottom: 18px; }
+.quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media(max-width:600px){ .quiz-options { grid-template-columns: 1fr; } }
+.quiz-opt {
+  padding: 14px 16px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: right;
+}
+.quiz-opt:hover:not(.disabled) { border-color: var(--cyan); background: rgba(0,212,255,0.08); }
+.quiz-opt .opt-en { font-size: 14px; color: var(--text); direction: ltr; text-align: left; font-family: 'JetBrains Mono', monospace; }
+.quiz-opt .opt-ar { font-size: 13px; color: var(--text2); }
+.quiz-opt.correct { border-color: var(--green); background: rgba(0,255,136,0.1); }
+.quiz-opt.correct .opt-en, .quiz-opt.correct .opt-ar { color: var(--green); }
+.quiz-opt.wrong { border-color: var(--red); background: rgba(255,51,85,0.1); }
+.quiz-opt.wrong .opt-en, .quiz-opt.wrong .opt-ar { color: var(--red); }
+.quiz-opt.disabled { cursor: default; }
+
+.quiz-explain {
+  margin-top: 14px; padding: 14px;
+  background: rgba(0,212,255,0.05);
+  border: 1px solid rgba(0,212,255,0.2);
+  border-radius: 8px;
+  font-size: 13px; color: var(--text);
+  display: none;
+}
+.quiz-explain.show { display: block; }
+.quiz-explain strong { color: var(--cyan); }
+
+/* RESULT */
+.result-box {
+  text-align: center; padding: 60px 40px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.result-score {
+  font-family: 'Orbitron', monospace;
+  font-size: 72px; font-weight: 900;
+  background: linear-gradient(135deg, var(--cyan), var(--green));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  margin: 20px 0;
+}
+.result-msg { font-size: 22px; color: var(--gold); font-weight: 700; margin-bottom: 10px; }
+.result-sub { font-size: 15px; color: var(--text2); }
+
+/* FILL BLANK */
+.fill-q {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 16px;
+}
+.fill-q .fq-text { font-size: 16px; color: #fff; margin-bottom: 6px; }
+.fill-q .fq-text-ar { font-size: 14px; color: var(--text2); margin-bottom: 12px; }
+.fill-q .hint-text { font-size: 12px; color: var(--text2); margin-bottom: 12px; }
+.fill-input {
+  width: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  outline: none;
+  direction: ltr;
+  text-align: left;
+  transition: border-color 0.2s;
+}
+.fill-input:focus { border-color: var(--cyan); }
+.fill-input.correct-input { border-color: var(--green); background: rgba(0,255,136,0.05); }
+.fill-input.wrong-input { border-color: var(--red); background: rgba(255,51,85,0.05); }
+.fill-feedback { font-size: 13px; margin-top: 8px; display: none; }
+.fill-feedback.show { display: block; }
+.fill-feedback.ok { color: var(--green); }
+.fill-feedback.err { color: var(--red); }
+
+/* TOOLS TABLE */
+.tools-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.tools-table th {
+  background: var(--panel2);
+  color: var(--cyan);
+  padding: 12px 14px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+}
+.tools-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  color: var(--text);
+}
+.tools-table tr:hover td { background: rgba(0,212,255,0.03); }
+.tools-table td:first-child {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--green);
+  direction: ltr;
+  text-align: left;
+}
+
+/* TIMELINE */
+.timeline { position: relative; padding-right: 40px; }
+.timeline::before {
+  content: '';
+  position: absolute; right: 19px; top: 0; bottom: 0; width: 2px;
+  background: linear-gradient(180deg, var(--cyan), var(--purple));
+}
+.tl-item { position: relative; margin-bottom: 24px; }
+.tl-dot {
+  position: absolute; right: -40px; top: 20px;
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 2px solid var(--cyan);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Orbitron', monospace;
+  font-size: 13px; font-weight: 900;
+  color: var(--cyan);
+  text-shadow: var(--glow-cyan);
+  box-shadow: var(--glow-cyan);
+}
+.tl-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  transition: all 0.3s;
+}
+.tl-card:hover { border-color: rgba(0,212,255,0.4); }
+.tl-card h3 { font-family: 'JetBrains Mono', monospace; font-size: 16px; color: var(--cyan); margin-bottom: 4px; }
+.tl-card .ar-title { color: var(--gold); font-size: 14px; margin-bottom: 12px; }
+.tl-badge {
+  display: inline-block; padding: 2px 8px;
+  border-radius: 4px; font-size: 11px; font-weight: 700;
+  margin: 2px; font-family: 'JetBrains Mono', monospace;
+}
+
+/* GRID 2 */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media(max-width:700px) { .grid2 { grid-template-columns: 1fr; } }
+
+/* SCORE DISPLAY */
+.score-display {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  color: var(--green);
+  padding: 8px 16px;
+  background: rgba(0,255,136,0.1);
+  border: 1px solid rgba(0,255,136,0.3);
+  border-radius: 6px;
+}
+
+/* INFO PANEL */
+.info-panel {
+  background: rgba(0,212,255,0.05);
+  border: 1px solid rgba(0,212,255,0.2);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.info-panel p { font-size: 13px; color: var(--text2); }
+.info-panel strong { color: var(--cyan); }
+
+/* SECTION NAV PILLS for sub-sections */
+.sub-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+.sub-pill {
+  padding: 8px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text2);
+  font-family: 'Cairo', sans-serif; font-size: 13px;
+  cursor: pointer; transition: all 0.2s;
+}
+.sub-pill:hover { border-color: var(--cyan); color: var(--cyan); }
+.sub-pill.active { background: rgba(0,212,255,0.1); border-color: var(--cyan); color: var(--cyan); }
+
+/* GLOW TEXT */
+.glow-cyan { color: var(--cyan); text-shadow: var(--glow-cyan); }
+.glow-green { color: var(--green); text-shadow: var(--glow-green); }
+
+/* HERO BANNER */
+.hero {
+  text-align: center; padding: 50px 20px 40px;
+  margin-bottom: 40px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  position: relative; overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, rgba(0,212,255,0.08) 0%, transparent 70%);
+}
+.hero h1 {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(22px, 5vw, 42px);
+  font-weight: 900;
+  color: var(--cyan);
+  text-shadow: var(--glow-cyan);
+  margin-bottom: 10px;
+  position: relative;
+}
+.hero h2 {
+  font-size: clamp(18px, 3vw, 26px);
+  color: var(--gold);
+  margin-bottom: 16px;
+  position: relative;
+}
+.hero p { color: var(--text2); font-size: 15px; position: relative; }
+.hero-stats {
+  display: flex; justify-content: center; gap: 30px; flex-wrap: wrap;
+  margin-top: 30px; position: relative;
+}
+.hero-stat {
+  text-align: center;
+}
+.hero-stat .num {
+  font-family: 'Orbitron', monospace;
+  font-size: 28px; font-weight: 900;
+  color: var(--cyan); text-shadow: var(--glow-cyan);
+}
+.hero-stat .lbl { font-size: 12px; color: var(--text2); }
+
+/* COMMAND PRACTICE */
+.cmd-practice {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 16px;
+}
+.cmd-question { font-size: 15px; color: #fff; font-weight: 700; margin-bottom: 6px; }
+.cmd-question-ar { font-size: 13px; color: var(--text2); margin-bottom: 14px; }
+.cmd-input-row { display: flex; gap: 10px; align-items: center; }
+.cmd-input {
+  flex: 1;
+  background: #000;
+  border: 1px solid rgba(0,255,136,0.3);
+  border-radius: 6px;
+  padding: 10px 14px;
+  color: var(--green);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  outline: none;
+  direction: ltr;
+}
+.cmd-input:focus { border-color: var(--green); }
+.cmd-input.correct-input { border-color: var(--green); background: rgba(0,255,136,0.05); }
+.cmd-input.wrong-input { border-color: var(--red); background: rgba(255,51,85,0.05); }
+.cmd-feedback { font-size: 13px; margin-top: 10px; display: none; font-family: 'JetBrains Mono', monospace; }
+.cmd-feedback.show { display: block; }
+.cmd-feedback.ok { color: var(--green); }
+.cmd-feedback.err { color: var(--red); }
+
+/* CHEATSHEET */
+.cheatsheet {
+  background: #000;
+  border: 1px solid rgba(0,255,136,0.3);
+  border-radius: 12px;
+  padding: 24px;
+  direction: ltr;
+}
+.cheatsheet h3 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px; color: var(--green);
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(0,255,136,0.2);
+  padding-bottom: 10px;
+}
+.cs-row {
+  display: flex; gap: 16px; margin-bottom: 10px;
+  font-family: 'JetBrains Mono', monospace; font-size: 13px;
+}
+.cs-cmd { color: var(--green); min-width: 280px; flex-shrink: 0; }
+.cs-desc { color: #888; }
+.cs-title { color: var(--cyan); font-size: 12px; margin: 16px 0 8px; letter-spacing: 1px; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: rgba(0,212,255,0.3); border-radius: 3px; }
+
+/* RESPONSIVE */
+@media(max-width:768px) {
+  .header-inner { flex-wrap: wrap; height: auto; padding: 10px 0; }
+  .logo { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">CS615 <span>▶</span> L2</div>
+    <nav class="nav-tabs">
+      <button class="nav-tab active" onclick="showSection('home')">🏠 الرئيسية</button>
+      <button class="nav-tab" onclick="showSection('concepts')">📖 المفاهيم</button>
+      <button class="nav-tab" onclick="showSection('commands')">⌨️ الأوامر</button>
+      <button class="nav-tab" onclick="showSection('tools')">🛠️ الأدوات</button>
+      <button class="nav-tab" onclick="showSection('flashcards')">🃏 بطاقات</button>
+      <button class="nav-tab" onclick="showSection('quiz')">🎯 اختبار MCQ</button>
+      <button class="nav-tab" onclick="showSection('fill')">✍️ أكمل الفراغ</button>
+      <button class="nav-tab" onclick="showSection('cmdquiz')">💻 تمرين الأوامر</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ==================== HOME ==================== -->
+<div id="section-home" class="section active">
+  <div class="hero">
+    <h1>Reconnaissance & Footprinting</h1>
+    <h2>الاستطلاع وبصمة الهدف</h2>
+    <p>CS615: Ethical Hacking and Penetration Testing | Dr. F. Alserhani | 2026</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num">38</div><div class="lbl">شريحة</div></div>
+      <div class="hero-stat"><div class="num">15+</div><div class="lbl">أداة</div></div>
+      <div class="hero-stat"><div class="num">30</div><div class="lbl">بطاقة فلاش</div></div>
+      <div class="hero-stat"><div class="num">25</div><div class="lbl">سؤال اختبار</div></div>
+    </div>
+  </div>
+
+  <div class="cards-grid">
+    <div class="card">
+      <span class="card-tag tag-cyan">DEFINITION</span>
+      <h3>What is Footprinting?</h3>
+      <div class="arabic">ما هو الـ Footprinting؟</div>
+      <p>Systematic gathering of information about target systems using publicly available sources and technical tools. The <strong>first phase</strong> in ethical hacking methodology.</p>
+      <p class="ar">جمع منهجي للمعلومات عن الأنظمة المستهدفة باستخدام المصادر المتاحة للعموم والأدوات التقنية. هي <strong>المرحلة الأولى</strong> في منهجية القرصنة الأخلاقية.</p>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-green">PASSIVE</span>
+      <h3>Passive Footprinting</h3>
+      <div class="arabic">الاستطلاع السلبي</div>
+      <p>No direct interaction with the target. Uses OSINT sources: search engines, social media, public records, WHOIS databases.</p>
+      <p class="ar">لا يوجد تفاعل مباشر مع الهدف. يستخدم مصادر OSINT: محركات البحث، وسائل التواصل الاجتماعي، السجلات العامة، قواعد بيانات WHOIS.</p>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-red">ACTIVE</span>
+      <h3>Active Footprinting</h3>
+      <div class="arabic">الاستطلاع النشط</div>
+      <p>Direct engagement with target systems. Includes banner grabbing, Nmap scans, social engineering. <strong>Requires written authorization (ROE)</strong>.</p>
+      <p class="ar">تفاعل مباشر مع الأنظمة المستهدفة. يشمل جلب البانرات، مسح Nmap، الهندسة الاجتماعية. <strong>يتطلب تفويضاً مكتوباً (ROE)</strong>.</p>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-purple">OSINT</span>
+      <h3>Open-Source Intelligence</h3>
+      <div class="arabic">الاستخبارات مفتوحة المصدر</div>
+      <p>Collection and analysis of publicly available data from online and offline sources. No direct interaction needed in passive OSINT.</p>
+      <p class="ar">جمع وتحليل البيانات المتاحة للعموم من مصادر إلكترونية وغير إلكترونية. لا يحتاج تفاعلاً مباشراً في الاستطلاع السلبي.</p>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-orange">CYCLE</span>
+      <h3>Information Gathering Cycle</h3>
+      <div class="arabic">دورة جمع المعلومات</div>
+      <p><strong>Passive → Active → Analysis → Reporting</strong></p>
+      <p class="ar"><strong>سلبي ← نشط ← تحليل ← تقرير</strong></p>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-gold">GOAL</span>
+      <h3>What Do We Look For?</h3>
+      <div class="arabic">ماذا نبحث عنه؟</div>
+      <p>Domains & subdomains | Server details & configs | Sensitive files | Organizational structure | Employee info | IP ranges</p>
+      <p class="ar">النطاقات والنطاقات الفرعية | تفاصيل الخادم والإعدادات | الملفات الحساسة | الهيكل التنظيمي | بيانات الموظفين | نطاقات IP</p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== CONCEPTS ==================== -->
+<div id="section-concepts" class="section">
+  <div class="section-title">
+    <h1>Core Concepts</h1>
+    <p>المفاهيم الأساسية في الاستطلاع وبصمة الهدف</p>
+  </div>
+
+  <div class="sub-nav">
+    <button class="sub-pill active" onclick="showConcept('whois')">WHOIS</button>
+    <button class="sub-pill" onclick="showConcept('dns')">DNS Records</button>
+    <button class="sub-pill" onclick="showConcept('dorking')">Google Dorking</button>
+    <button class="sub-pill" onclick="showConcept('email')">Email Footprinting</button>
+    <button class="sub-pill" onclick="showConcept('social')">Social Engineering</button>
+    <button class="sub-pill" onclick="showConcept('cloud')">Cloud & IoT</button>
+    <button class="sub-pill" onclick="showConcept('mitigation')">Mitigation</button>
+  </div>
+
+  <!-- WHOIS -->
+  <div id="concept-whois" class="concept-pane">
+    <div class="cards-grid">
+      <div class="card">
+        <span class="card-tag tag-cyan">WHOIS</span>
+        <h3>WHOIS Protocol</h3>
+        <div class="arabic">بروتوكول WHOIS</div>
+        <p>Protocol to retrieve domain registration details, ownership records, and historical domain information.</p>
+        <p class="ar">بروتوكول لاسترداد تفاصيل تسجيل النطاقات، سجلات الملكية، والمعلومات التاريخية للنطاق.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-green">INFO RETRIEVED</span>
+        <h3>WHOIS Data Includes</h3>
+        <div class="arabic">البيانات التي يُعيدها WHOIS</div>
+        <p>• Domain owner & registrant details<br>• Creation and expiration dates<br>• Name servers and IPs<br>• Administrative/technical contacts</p>
+        <p class="ar">• تفاصيل مالك النطاق والمسجّل<br>• تواريخ الإنشاء والانتهاء<br>• خوادم الأسماء و IPs<br>• جهات الاتصال الإدارية والتقنية</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-orange">FLOW</span>
+        <h3>WHOIS Data Flow</h3>
+        <div class="arabic">مسار بيانات WHOIS</div>
+        <p><strong>Query → Registry → Registrar → Results</strong></p>
+        <p class="ar"><strong>استعلام ← السجل ← المسجّل ← النتائج</strong></p>
+        <div class="cmd">whois example.com</div>
+        <div class="cmd">whois certifiedhacker.com</div>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-red">RED FLAGS</span>
+        <h3>Suspicious Domain Indicators</h3>
+        <div class="arabic">مؤشرات النطاقات المشبوهة</div>
+        <p>• Recent registration (&lt;30 days)<br>• Privacy protection masking<br>• Free email providers<br>• Location mismatch<br>• Typosquatting<br>• Short expiration period</p>
+        <p class="ar">• تسجيل حديث (أقل من 30 يوماً)<br>• حماية الخصوصية المُخفية<br>• مزودي بريد مجاني<br>• عدم تطابق الموقع<br>• مشابهة في الأسماء (Typosquatting)<br>• فترة انتهاء قصيرة</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- DNS -->
+  <div id="concept-dns" class="concept-pane" style="display:none">
+    <div class="cards-grid">
+      <div class="card">
+        <span class="card-tag tag-cyan">DNS RECORDS</span>
+        <h3>DNS Record Types</h3>
+        <div class="arabic">أنواع سجلات DNS</div>
+        <p>
+          <strong style="color:var(--cyan)">A Record:</strong> IPv4 address mapping<br>
+          <strong style="color:var(--green)">AAAA Record:</strong> IPv6 address mapping<br>
+          <strong style="color:var(--orange)">MX Record:</strong> Mail server<br>
+          <strong style="color:var(--purple)">NS Record:</strong> Name servers<br>
+          <strong style="color:var(--gold)">CNAME:</strong> Aliases<br>
+          <strong style="color:var(--red)">TXT:</strong> SPF, DKIM configs<br>
+          <strong style="color:#fff">PTR:</strong> Reverse DNS<br>
+          <strong style="color:#aaa">SOA:</strong> Start of Authority
+        </p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-green">ZONE TRANSFER</span>
+        <h3>DNS Zone Transfer (AXFR)</h3>
+        <div class="arabic">نقل المنطقة DNS</div>
+        <p>Dumps ALL information from a nameserver. Should be restricted to authorized clients only. A <strong>major security vulnerability</strong> if misconfigured.</p>
+        <p class="ar">يُفرغ كل المعلومات من خادم الأسماء. يجب أن يُقيَّد للعملاء المعتمدين فقط. <strong>ثغرة أمنية كبرى</strong> إذا كان مُهيَّأً بشكل خاطئ.</p>
+        <div class="cmd">dig @ns1.example.com example.com axfr</div>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-purple">REVERSE DNS</span>
+        <h3>PTR Record / Reverse Lookup</h3>
+        <div class="arabic">البحث العكسي في DNS</div>
+        <p>Maps IP → Domain (opposite of A record). Example: <code style="color:var(--cyan)">209.132.183.105</code> → <code style="color:var(--green)">redirect.redhat.com</code></p>
+        <p class="ar">يُخطط IP إلى النطاق (عكس سجل A). Format: IP reversed + .in-addr.arpa</p>
+        <div class="cmd">dig -x 209.132.183.105</div>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-gold">FORWARD-CONFIRMED</span>
+        <h3>Forward-Confirmed Reverse DNS</h3>
+        <div class="arabic">DNS عكسي مؤكَّد أمامياً</div>
+        <p>When A record points back to same IP as PTR record → Forward-Confirmed. Important for <strong>email servers</strong> and security validation.</p>
+        <p class="ar">عندما يُعيد سجل A للإشارة إلى نفس IP في سجل PTR. مهم <strong>لخوادم البريد</strong> والتحقق الأمني.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- DORKING -->
+  <div id="concept-dorking" class="concept-pane" style="display:none">
+    <div class="cards-grid">
+      <div class="card">
+        <span class="card-tag tag-cyan">OPERATORS</span>
+        <h3>Google Dorking Operators</h3>
+        <div class="arabic">عوامل Google Dorking</div>
+        <p>
+          <span class="tag-cyan card-tag" style="display:inline;">site:</span> Limits to specific domain<br>
+          <span class="tag-green card-tag" style="display:inline;">intitle:</span> Keywords in page title<br>
+          <span class="tag-orange card-tag" style="display:inline;">inurl:</span> Keywords in URL<br>
+          <span class="tag-purple card-tag" style="display:inline;">filetype:</span> Specific file types<br>
+          <span class="tag-red card-tag" style="display:inline;">intext:</span> Keywords in content<br>
+          <span class="tag-gold card-tag" style="display:inline;">allinurl:</span> All terms in URL
+        </p>
+        <p class="ar">تقنية بحث متقدمة سلبية للعثور على معلومات حساسة مُفهرسة</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-red">EXAMPLES</span>
+        <h3>Dangerous Dork Examples</h3>
+        <div class="arabic">أمثلة Dorking الخطيرة</div>
+        <div class="cmd">intitle:"login" site:example.com</div>
+        <div class="cmd">filetype:pdf site:example.com</div>
+        <div class="cmd">filetype:env APIKEY</div>
+        <div class="cmd">filetype:sql intext:"password"</div>
+        <div class="cmd">inurl:"phpinfo.php"</div>
+        <div class="cmd">filetype:bak "config"</div>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-orange">RISKS</span>
+        <h3>Security Risks from Dorking</h3>
+        <div class="arabic">المخاطر الأمنية من Dorking</div>
+        <p>• Exposed admin panels<br>• Credential harvesting<br>• Social engineering data<br>• Infrastructure mapping<br>• Software version disclosure<br>• Compliance violations (GDPR)</p>
+        <p class="ar">• لوحات إدارة مكشوفة<br>• حصاد بيانات الاعتماد<br>• بيانات للهندسة الاجتماعية<br>• رسم خرائط البنية التحتية</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-green">MITIGATION</span>
+        <h3>Prevent Google Dorking</h3>
+        <div class="arabic">منع Google Dorking</div>
+        <p>• Implement proper <strong>robots.txt</strong> file<br>• Restrict directory browsing<br>• Remove sensitive files from public access<br>• Use authentication for admin interfaces<br>• Regularly audit indexed content</p>
+        <p class="ar">• تطبيق ملف robots.txt صحيح<br>• تقييد تصفح المجلدات<br>• إزالة الملفات الحساسة من الوصول العام</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMAIL -->
+  <div id="concept-email" class="concept-pane" style="display:none">
+    <div class="cards-grid">
+      <div class="card">
+        <span class="card-tag tag-cyan">EMAIL SECURITY</span>
+        <h3>SPF / DKIM / DMARC</h3>
+        <div class="arabic">بروتوكولات أمان البريد</div>
+        <p><strong style="color:var(--cyan)">SPF:</strong> Specifies which mail servers can send email for your domain. Prevents spoofing.</p>
+        <p><strong style="color:var(--green)">DKIM:</strong> Adds digital signature to outgoing emails for integrity.</p>
+        <p><strong style="color:var(--orange)">DMARC:</strong> Policy for what to do if SPF and/or DKIM fail.</p>
+        <p class="ar">SPF: يُحدد الخوادم المسموح لها بإرسال البريد | DKIM: يُضيف توقيعاً رقمياً | DMARC: سياسة الفشل</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-green">HEADER ANALYSIS</span>
+        <h3>Email Header Information</h3>
+        <div class="arabic">معلومات في رأس البريد الإلكتروني</div>
+        <p>Email headers contain:<br>• Originating IP addresses<br>• Mail server paths<br>• Authentication results (SPF, DKIM)<br>• Timestamps and routing info</p>
+        <p class="ar">رؤوس البريد تحتوي على: IPs الأصلية، مسارات الخوادم، نتائج المصادقة، الطوابع الزمنية.</p>
+        <div class="cmd">dig example.com MX</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOCIAL -->
+  <div id="concept-social" class="concept-pane" style="display:none">
+    <div class="cards-grid">
+      <div class="card">
+        <span class="card-tag tag-red">TACTICS</span>
+        <h3>Social Engineering Tactics</h3>
+        <div class="arabic">أساليب الهندسة الاجتماعية</div>
+        <p>• <strong>Phishing:</strong> Email, SMS, phone-based attacks<br>• <strong>Pretexting:</strong> Fabricated scenarios<br>• <strong>Impersonation:</strong> On social media<br>• <strong>Baiting:</strong> Malicious USB drives<br>• <strong>Quid pro quo:</strong> Something for something</p>
+        <p class="ar">التصيد الاحتيالي | صنع ذرائع | انتحال الهوية | الإغراء | المقايضة</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-orange">CYCLE</span>
+        <h3>Social Engineering Cycle</h3>
+        <div class="arabic">دورة الهندسة الاجتماعية</div>
+        <p><strong>Research → Pretext → Contact → Extraction → Analysis</strong></p>
+        <p class="ar"><strong>بحث ← ذريعة ← تواصل ← استخراج ← تحليل</strong></p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-purple">DIGITAL FOOTPRINT</span>
+        <h3>Digital Footprint Sources</h3>
+        <div class="arabic">مصادر البصمة الرقمية</div>
+        <p>• Social media interactions<br>• Website cookies & analytics<br>• Public records & breach databases<br>• Device fingerprints<br>• Online purchases<br>• Location history</p>
+        <p class="ar">تفاعلات التواصل الاجتماعي، الكوكيز، السجلات العامة، بصمات الأجهزة، الموقع الجغرافي</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLOUD -->
+  <div id="concept-cloud" class="concept-pane" style="display:none">
+    <div class="cards-grid">
+      <div class="card">
+        <span class="card-tag tag-cyan">CLOUD MISCONFIGURATIONS</span>
+        <h3>Common Cloud Mistakes</h3>
+        <div class="arabic">الأخطاء الشائعة في السحابة</div>
+        <p>• Publicly accessible AWS S3 buckets<br>• Open Google Drive/Dropbox links<br>• Misconfigured Azure Blob Storage<br>• Exposed cloud database instances<br>• Over-permissive IAM policies<br>• Missing encryption for data at rest</p>
+        <p class="ar">حاويات AWS S3 عامة | روابط Google Drive مفتوحة | تخزين Azure مهيأ خاطئ | سياسات IAM مفرطة الصلاحيات</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-red">IOT ATTACKS</span>
+        <h3>IoT Attack Vectors</h3>
+        <div class="arabic">نواقل هجوم إنترنت الأشياء</div>
+        <p>• Default credentials and unsecured endpoints<br>• Unpatched firmware vulnerabilities<br>• Insecure network communications<br>• Lack of security updates<br>• Botnet recruitment</p>
+        <p class="ar">بيانات افتراضية | ثغرات البرامج الثابتة | اتصالات غير آمنة | تجنيد شبكات البوت</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-green">METADATA</span>
+        <h3>Metadata Extraction</h3>
+        <div class="arabic">استخراج البيانات الوصفية</div>
+        <p>Hidden info in files:<br>• Author details & creation info<br>• GPS coordinates from images (EXIF)<br>• Software versions & editing history<br>• Device information</p>
+        <p class="ar">معلومات مخفية في الملفات: بيانات المؤلف، إحداثيات GPS من الصور (EXIF)، إصدارات البرامج، تاريخ التعديل</p>
+        <p><strong>Tools:</strong> ExifTool, FOCA, metagoofil</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MITIGATION -->
+  <div id="concept-mitigation" class="concept-pane" style="display:none">
+    <div class="cards-grid">
+      <div class="card">
+        <span class="card-tag tag-green">TECHNICAL CONTROLS</span>
+        <h3>Technical Mitigations</h3>
+        <div class="arabic">الضوابط التقنية</div>
+        <p>• WHOIS privacy protection<br>• Disable unnecessary DNS records<br>• Disable zone transfers (AXFR)<br>• DNSSEC implementation<br>• Web Application Firewall (WAF)<br>• SPF, DKIM, DMARC for email<br>• Network segmentation</p>
+        <p class="ar">حماية خصوصية WHOIS | تعطيل نقل المناطق | DNSSEC | جدار حماية تطبيقات الويب | SPF/DKIM/DMARC</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-cyan">PROACTIVE</span>
+        <h3>Proactive Measures</h3>
+        <div class="arabic">الإجراءات الاستباقية</div>
+        <p>• Regular Google Dorking self-assessments<br>• Monitor for sensitive data exposure<br>• Employee security awareness training<br>• Data classification and handling policies<br>• Regular vulnerability scanning<br>• Continuous security monitoring</p>
+        <p class="ar">تقييم ذاتي بـ Dorking | مراقبة انكشاف البيانات | التوعية الأمنية للموظفين | تصنيف البيانات</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== COMMANDS ==================== -->
+<div id="section-commands" class="section">
+  <div class="section-title">
+    <h1>Command Reference</h1>
+    <p>مرجع الأوامر الكامل مع الشرح العربي</p>
+  </div>
+
+  <div class="sub-nav">
+    <button class="sub-pill active" onclick="showCmd('nslookup')">NSLookup</button>
+    <button class="sub-pill" onclick="showCmd('dig')">DIG</button>
+    <button class="sub-pill" onclick="showCmd('dorkcmds')">Dorking</button>
+    <button class="sub-pill" onclick="showCmd('windows')">Windows Tools</button>
+    <button class="sub-pill" onclick="showCmd('cheatsheet')">Cheat Sheet</button>
+  </div>
+
+  <!-- NSLOOKUP -->
+  <div id="cmd-nslookup" class="concept-pane">
+    <div class="cards-grid">
+      <div class="card">
+        <span class="card-tag tag-cyan">NSLOOKUP</span>
+        <h3>NSLookup – DNS Query Tool</h3>
+        <div class="arabic">أداة استعلام DNS</div>
+        <p><strong>Functionality:</strong> Resolve IP addresses from domain names. Query any nameserver for specific records. Two modes: single instance or interactive.</p>
+        <p class="ar">حل IPs من أسماء النطاقات. استعلام أي خادم أسماء عن سجلات محددة. وضعان: مرة واحدة أو تفاعلي.</p>
+        
+        <div class="cmd-wrapper">
+          <div class="cmd">nslookup example.com</div>
+          <button class="copy-btn" onclick="copyCmd(this,'nslookup example.com')">نسخ</button>
+        </div>
+        <p style="font-size:13px;color:var(--text2)">استعلام أساسي - يُرجع سجل A (IPv4)</p>
+        
+        <div class="cmd-wrapper">
+          <div class="cmd">nslookup -type=mx example.com</div>
+          <button class="copy-btn" onclick="copyCmd(this,'nslookup -type=mx example.com')">نسخ</button>
+        </div>
+        <p style="font-size:13px;color:var(--text2)">استعلام خوادم البريد (MX)</p>
+
+        <div class="cmd-wrapper">
+          <div class="cmd">nslookup example.com 8.8.8.8</div>
+          <button class="copy-btn" onclick="copyCmd(this,'nslookup example.com 8.8.8.8')">نسخ</button>
+        </div>
+        <p style="font-size:13px;color:var(--text2)">استعلام باستخدام محلل DNS محدد (Google DNS)</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-green">INTERACTIVE MODE</span>
+        <h3>NSLookup Interactive Mode</h3>
+        <div class="arabic">الوضع التفاعلي</div>
+        <div class="cmd" style="display:block; white-space:pre; line-height:1.8">
+&gt; server 8.8.8.8<br>&gt; set type=ns<br>&gt; example.com<br>&gt; set type=mx<br>&gt; example.com<br>&gt; exit</div>
+        <p class="ar" style="margin-top:10px">في الوضع التفاعلي، استخدم <code>server</code> لتحديد الخادم و <code>set type=</code> لتحديد نوع السجل</p>
+        <div class="info-panel" style="margin-top:12px">
+          <p><strong>⚠️ Important:</strong> Public resolvers are <strong>recursive, not authoritative</strong>. Use space not -server= in interactive mode.</p>
+        </div>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-orange">RECORD TYPES</span>
+        <h3>Query Types</h3>
+        <div class="arabic">أنواع الاستعلامات</div>
+        <div class="cmd">set type=ns</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 10px">Name servers - خوادم الأسماء</p>
+        <div class="cmd">set type=mx</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 10px">Mail exchanges - خوادم البريد</p>
+        <div class="cmd">set type=txt</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 10px">Text records (SPF, DKIM) - سجلات نصية</p>
+        <div class="cmd">set type=any</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 10px">Multiple record types (often limited by modern servers)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIG -->
+  <div id="cmd-dig" class="concept-pane" style="display:none">
+    <div class="cards-grid">
+      <div class="card">
+        <span class="card-tag tag-cyan">DIG BASICS</span>
+        <h3>DIG – Domain Information Groper</h3>
+        <div class="arabic">أداة DIG - حفار معلومات النطاق</div>
+        <p>Flexible DNS lookup utility. Uses <code>/etc/resolv.conf</code> by default.</p>
+        <p class="ar">أداة استعلام DNS مرنة. تستخدم ملف resolv.conf افتراضياً.</p>
+        <div class="cmd">dig example.com</div>
+        <div class="cmd">dig example.com MX</div>
+        <div class="cmd">dig example.com NS</div>
+        <div class="cmd">dig example.com TXT</div>
+        <div class="cmd">dig @8.8.8.8 example.com mx</div>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-green">DIG OUTPUT</span>
+        <h3>DIG Output Sections</h3>
+        <div class="arabic">أقسام خرج DIG</div>
+        <p>
+          <strong style="color:var(--cyan)">HEADER:</strong> Version, global options, query stats<br>
+          <strong style="color:var(--green)">QUESTION:</strong> The query made, domain & type<br>
+          <strong style="color:var(--orange)">ANSWER:</strong> DNS response, resolved records<br>
+          <strong style="color:var(--purple)">AUTHORITY:</strong> DNS nameserver with authority<br>
+          <strong style="color:var(--gold)">ADDITIONAL:</strong> IP addresses of nameservers<br>
+          <strong style="color:var(--red)">STATS:</strong> Timing, performance metrics
+        </p>
+        <p class="ar" style="margin-top:10px">هيدر | سؤال | إجابة | صلاحية | إضافي | إحصائيات</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-orange">DIG FLAGS</span>
+        <h3>Output Control Flags</h3>
+        <div class="arabic">علامات التحكم في الخرج</div>
+        <div class="cmd">dig example.com +noall +answer</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 10px">إظهار قسم الإجابة فقط - Show only answer section</p>
+        <div class="cmd">dig example.com +short</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 10px">خرج مختصر - Minimal output, just IPs</p>
+        <div class="cmd">dig +trace example.com</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 10px">تتبع مسار الحل: Root → TLD → Authoritative → Answer</p>
+        <div class="cmd">dig -x 209.132.183.105</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 10px">بحث عكسي في DNS - Reverse DNS lookup (PTR record)</p>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-purple">ZONE TRANSFER</span>
+        <h3>Zone Transfer (AXFR)</h3>
+        <div class="arabic">نقل المنطقة</div>
+        <div class="cmd">dig @ns1.example.com example.com axfr</div>
+        <p class="ar" style="margin-top:8px">يعمل فقط مع الخوادم ذات الإعدادات الخاطئة. معظم النقلات ستفشل على الخوادم المحكمة.</p>
+        <div class="info-panel" style="margin-top:12px">
+          <p><strong>⚠️ Security Warning:</strong> Zone transfers should ONLY be allowed between primary and secondary DNS servers, NEVER to unauthorized clients.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DORKING CMDS -->
+  <div id="cmd-dorkcmds" class="concept-pane" style="display:none">
+    <div class="cards-grid">
+      <div class="card" style="grid-column: span 2;">
+        <span class="card-tag tag-cyan">GOOGLE DORK OPERATORS</span>
+        <h3>Complete Operator Reference</h3>
+        <div class="arabic">مرجع عوامل Dorking الكامل</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;direction:ltr">
+          <div>
+            <div class="cmd">site:example.com</div>
+            <p style="font-size:12px;color:var(--text2);margin:4px 0 10px">Search within specific domain</p>
+            <div class="cmd">intitle:"login"</div>
+            <p style="font-size:12px;color:var(--text2);margin:4px 0 10px">Keywords in page title</p>
+            <div class="cmd">inurl:"admin"</div>
+            <p style="font-size:12px;color:var(--text2);margin:4px 0 10px">Keywords in URL</p>
+            <div class="cmd">filetype:pdf</div>
+            <p style="font-size:12px;color:var(--text2);margin:4px 0 10px">Specific file type</p>
+          </div>
+          <div>
+            <div class="cmd">intext:"password"</div>
+            <p style="font-size:12px;color:var(--text2);margin:4px 0 10px">Keywords in page content</p>
+            <div class="cmd">allinurl: term1 term2</div>
+            <p style="font-size:12px;color:var(--text2);margin:4px 0 10px">All terms in URL</p>
+            <div class="cmd">related:www.eccouncil.org</div>
+            <p style="font-size:12px;color:var(--text2);margin:4px 0 10px">Similar websites</p>
+            <div class="cmd">info:eccouncil.org</div>
+            <p style="font-size:12px;color:var(--text2);margin:4px 0 10px">Info about page</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-red">DANGEROUS DORKS</span>
+        <h3>Real Attack Examples</h3>
+        <div class="arabic">أمثلة هجوم حقيقية</div>
+        <div class="cmd">filetype:env APIKEY</div>
+        <div class="cmd">filetype:json "api key"</div>
+        <div class="cmd">filetype:sql "INSERT INTO"</div>
+        <div class="cmd">filetype:log "error"</div>
+        <div class="cmd">inurl:"phpinfo.php"</div>
+        <div class="cmd">intitle:login site:example.com</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WINDOWS -->
+  <div id="cmd-windows" class="concept-pane" style="display:none">
+    <div class="cards-grid">
+      <div class="card">
+        <span class="card-tag tag-cyan">WINDOWS</span>
+        <h3>Windows DNS Tools</h3>
+        <div class="arabic">أدوات DNS في Windows</div>
+        <div class="cmd">nslookup -type=mx example.com</div>
+        <div class="cmd">Resolve-DnsName example.com</div>
+        <div class="cmd">Resolve-DnsName example.com -Type MX</div>
+        <div class="cmd">Resolve-DnsName example.com -Server 8.8.8.8</div>
+        <div class="info-panel" style="margin-top:12px">
+          <p><strong>nslookup:</strong> Interactive and CLI modes<br><strong>PowerShell:</strong> Modern, object-based - أفضل لـ Scripting</p>
+        </div>
+      </div>
+      <div class="card">
+        <span class="card-tag tag-green">NETWORK CMDS</span>
+        <h3>Windows Network Commands</h3>
+        <div class="arabic">أوامر الشبكة في Windows</div>
+        <div class="cmd">ipconfig /all</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 8px">تفاصيل الشبكة الكاملة</p>
+        <div class="cmd">ipconfig /flushdns</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 8px">مسح كاش DNS</p>
+        <div class="cmd">arp -a</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 8px">عرض جدول ARP</p>
+        <div class="cmd">systeminfo</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 8px">معلومات النظام الكاملة</p>
+        <div class="cmd">tasklist /v</div>
+        <p style="font-size:13px;color:var(--text2);margin:4px 0 8px">قائمة العمليات التفصيلية</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHEATSHEET -->
+  <div id="cmd-cheatsheet" class="concept-pane" style="display:none">
+    <div class="cheatsheet">
+      <h3>🖥️ COMPLETE COMMAND CHEAT SHEET — مرجع الأوامر الكامل</h3>
+      
+      <div class="cs-title">— WHOIS —</div>
+      <div class="cs-row"><span class="cs-cmd">whois example.com</span><span class="cs-desc">Domain registration info | بيانات تسجيل النطاق</span></div>
+      
+      <div class="cs-title">— NSLOOKUP —</div>
+      <div class="cs-row"><span class="cs-cmd">nslookup example.com</span><span class="cs-desc">Basic DNS query (A record) | استعلام DNS أساسي</span></div>
+      <div class="cs-row"><span class="cs-cmd">nslookup -type=mx example.com</span><span class="cs-desc">Mail server query | استعلام خادم البريد</span></div>
+      <div class="cs-row"><span class="cs-cmd">nslookup -type=ns example.com</span><span class="cs-desc">Name servers | خوادم الأسماء</span></div>
+      <div class="cs-row"><span class="cs-cmd">nslookup example.com 8.8.8.8</span><span class="cs-desc">Specific DNS resolver | محلل DNS محدد</span></div>
+      
+      <div class="cs-title">— DIG —</div>
+      <div class="cs-row"><span class="cs-cmd">dig example.com</span><span class="cs-desc">Basic query | استعلام أساسي</span></div>
+      <div class="cs-row"><span class="cs-cmd">dig example.com MX</span><span class="cs-desc">Mail records | سجلات البريد</span></div>
+      <div class="cs-row"><span class="cs-cmd">dig example.com NS</span><span class="cs-desc">Name servers | خوادم الأسماء</span></div>
+      <div class="cs-row"><span class="cs-cmd">dig example.com TXT</span><span class="cs-desc">TXT records (SPF/DKIM) | سجلات نصية</span></div>
+      <div class="cs-row"><span class="cs-cmd">dig example.com ANY</span><span class="cs-desc">All record types (limited) | كل أنواع السجلات</span></div>
+      <div class="cs-row"><span class="cs-cmd">dig +noall +answer example.com</span><span class="cs-desc">Clean output - answer only | خرج نظيف</span></div>
+      <div class="cs-row"><span class="cs-cmd">dig +short example.com</span><span class="cs-desc">IP only - IP فقط</span></div>
+      <div class="cs-row"><span class="cs-cmd">dig +trace example.com</span><span class="cs-desc">Full resolution path | مسار الحل الكامل</span></div>
+      <div class="cs-row"><span class="cs-cmd">dig -x 209.132.183.105</span><span class="cs-desc">Reverse DNS lookup | بحث DNS عكسي</span></div>
+      <div class="cs-row"><span class="cs-cmd">dig @8.8.8.8 example.com</span><span class="cs-desc">Specific DNS server | خادم DNS محدد</span></div>
+      <div class="cs-row"><span class="cs-cmd">dig @ns1.example.com example.com axfr</span><span class="cs-desc">Zone transfer attempt | محاولة نقل المنطقة</span></div>
+      
+      <div class="cs-title">— theHarvester —</div>
+      <div class="cs-row"><span class="cs-cmd">theHarvester -d example.com -b google</span><span class="cs-desc">Email/subdomain gathering | جمع الإيميلات والنطاقات الفرعية</span></div>
+      
+      <div class="cs-title">— WINDOWS POWERSHELL —</div>
+      <div class="cs-row"><span class="cs-cmd">Resolve-DnsName example.com -Type MX</span><span class="cs-desc">PowerShell DNS query | استعلام DNS بـ PowerShell</span></div>
+      <div class="cs-row"><span class="cs-cmd">ipconfig /flushdns</span><span class="cs-desc">Flush DNS cache | مسح كاش DNS</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TOOLS ==================== -->
+<div id="section-tools" class="section">
+  <div class="section-title">
+    <h1>OSINT & Recon Tools</h1>
+    <p>أدوات الاستطلاع المفتوح المصدر والاستخبارات</p>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <div style="overflow-x:auto">
+      <table class="tools-table">
+        <thead>
+          <tr>
+            <th>Tool</th>
+            <th>Primary Function | الوظيفة الأساسية</th>
+            <th>Platform</th>
+            <th>Best For | الأفضل لـ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>theHarvester</td><td>Email/subdomain gathering | جمع الإيميلات والنطاقات الفرعية</td><td>Linux/Windows</td><td>Initial recon | الاستطلاع الأولي</td></tr>
+          <tr><td>Shodan</td><td>Device/service discovery | اكتشاف الأجهزة والخدمات</td><td>Web/Linux</td><td>IoT/network device finding</td></tr>
+          <tr><td>Maltego</td><td>Relationship visualization | تصور العلاقات</td><td>Cross-platform</td><td>Intelligence correlation</td></tr>
+          <tr><td>Recon-ng</td><td>Automated reconnaissance | استطلاع آلي</td><td>Linux</td><td>Comprehensive OSINT</td></tr>
+          <tr><td>Nmap</td><td>Network scanning | مسح الشبكة</td><td>Cross-platform</td><td>Port/service detection</td></tr>
+          <tr><td>DIG</td><td>DNS query tool | أداة استعلام DNS</td><td>Linux/Unix</td><td>DNS record analysis</td></tr>
+          <tr><td>NSLookup</td><td>DNS resolution | حل DNS</td><td>Cross-platform</td><td>Basic DNS queries</td></tr>
+          <tr><td>Wireshark</td><td>Traffic analysis | تحليل الحركة</td><td>Cross-platform</td><td>Network protocol analysis</td></tr>
+          <tr><td>Google Dorking</td><td>Advanced searching | بحث متقدم</td><td>Web</td><td>Information discovery</td></tr>
+          <tr><td>OSRFramework</td><td>Username/email checking | فحص المستخدمين</td><td>Python</td><td>Social media intelligence</td></tr>
+          <tr><td>FOCA</td><td>Metadata extraction | استخراج البيانات الوصفية</td><td>Windows</td><td>Document analysis</td></tr>
+          <tr><td>Sherlock</td><td>Username enumeration | تعداد المستخدمين</td><td>Python</td><td>Social media finding</td></tr>
+          <tr><td>CloudSploit</td><td>Cloud security | أمن السحابة</td><td>Web/CLI</td><td>Cloud configuration checking</td></tr>
+          <tr><td>S3Scanner</td><td>AWS S3 bucket scanner | فحص حاويات AWS</td><td>CLI</td><td>Cloud recon</td></tr>
+          <tr><td>ExifTool</td><td>Metadata extraction | استخراج الميتاداتا</td><td>Cross-platform</td><td>Image/file metadata</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="cards-grid">
+    <div class="card">
+      <span class="card-tag tag-cyan">MALTEGO</span>
+      <h3>Maltego Visual Platform</h3>
+      <div class="arabic">منصة Maltego المرئية</div>
+      <p>Graph-based analysis. 400+ transforms. Maps relationships between:<br>Domains → DNS → Website → Social → Infrastructure</p>
+      <p class="ar">تحليل قائم على الرسوم البيانية. 400+ تحول. يرسم خرائط العلاقات بين النطاقات والبنية التحتية والشبكات الاجتماعية.</p>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-green">RECON-NG</span>
+      <h3>Recon-ng Framework</h3>
+      <div class="arabic">إطار عمل Recon-ng</div>
+      <p>Modular like Metasploit. 200+ modules. Database-driven workspaces.</p>
+      <div class="cmd" style="display:block;direction:ltr;font-size:12px;white-space:pre">recon-ng
+workspaces create demo
+modules load recon/domains-hosts/google_site
+set SOURCE example.com
+run</div>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-orange">OSRFRAMEWORK</span>
+      <h3>OSRFramework Tools</h3>
+      <div class="arabic">أدوات OSRFramework</div>
+      <p>
+        <code style="color:var(--green)">usufy.py</code> – Username availability<br>
+        <code style="color:var(--cyan)">searchfy.py</code> – Name searches<br>
+        <code style="color:var(--orange)">mailfy.py</code> – Email verification<br>
+        <code style="color:var(--purple)">domainfy.py</code> – Domain variations<br>
+        <code style="color:var(--red)">phonefy.py</code> – Phone info
+      </p>
+    </div>
+    <div class="card">
+      <span class="card-tag tag-purple">SHELLGPT</span>
+      <h3>ShellGPT AI Recon</h3>
+      <div class="arabic">ShellGPT - الاستطلاع بالذكاء الاصطناعي</div>
+      <div class="cmd" style="direction:ltr;font-size:12px">sgpt --chat footprint --shell "Use theHarvester to gather emails for microsoft.com"</div>
+      <div class="cmd" style="direction:ltr;font-size:12px">sgpt --chat footprint --shell "Use Sherlock to find usernames for John Doe"</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== FLASHCARDS ==================== -->
+<div id="section-flashcards" class="section">
+  <div class="section-title">
+    <h1>Flashcards</h1>
+    <p>اضغط على البطاقة لرؤية الإجابة</p>
+  </div>
+
+  <div class="flashcard-wrapper">
+    <div class="flashcard" id="flashcard" onclick="flipCard()">
+      <div class="flashcard-face front">
+        <div class="en" id="fc-en">WHOIS</div>
+        <div class="ar" id="fc-ar-title">وِيز</div>
+        <div class="hint">🃏 اضغط لرؤية التعريف • Click to flip</div>
+      </div>
+      <div class="flashcard-face back">
+        <div class="def" id="fc-def">Protocol to retrieve domain registration details, ownership records, associated IPs, and historical domain information.</div>
+        <div class="def-ar" id="fc-def-ar">بروتوكول لاسترداد تفاصيل تسجيل النطاق، سجلات الملكية، IPs المرتبطة، والمعلومات التاريخية للنطاق.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fc-controls">
+    <div class="fc-nav">
+      <button class="btn btn-cyan" onclick="prevCard()">◀ السابق</button>
+      <button class="btn btn-cyan" onclick="nextCard()">التالي ▶</button>
+    </div>
+    <div class="fc-counter" id="fc-counter">1 / 30</div>
+    <button class="btn btn-orange" onclick="shuffleCards()">🔀 عشوائي</button>
+    <button class="btn btn-purple" onclick="flipCard()">↩ اقلب</button>
+  </div>
+</div>
+
+<!-- ==================== QUIZ ==================== -->
+<div id="section-quiz" class="section">
+  <div class="section-title">
+    <h1>MCQ Quiz</h1>
+    <p>اختبر نفسك - 25 سؤال اختيار من متعدد</p>
+  </div>
+
+  <div id="quiz-container">
+    <div class="quiz-progress"><div class="quiz-progress-bar" id="quiz-bar" style="width:0%"></div></div>
+    <div class="quiz-meta">
+      <span id="quiz-q-num">السؤال 1 / 25</span>
+      <span class="score-display" id="quiz-score">النتيجة: 0</span>
+    </div>
+    <div id="quiz-question-box"></div>
+    <button class="btn btn-cyan" id="quiz-next-btn" style="display:none;margin-top:16px" onclick="nextQuestion()">السؤال التالي ▶</button>
+  </div>
+
+  <div id="quiz-result" style="display:none">
+    <div class="result-box">
+      <div style="font-size:48px">🎯</div>
+      <div class="result-score" id="result-pct"></div>
+      <div class="result-msg" id="result-msg"></div>
+      <div class="result-sub" id="result-sub"></div>
+      <br>
+      <button class="btn btn-cyan" onclick="resetQuiz()">🔄 إعادة الاختبار</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== FILL BLANK ==================== -->
+<div id="section-fill" class="section">
+  <div class="section-title">
+    <h1>Fill in the Blank</h1>
+    <p>أكمل الجملة بالكلمة الصحيحة</p>
+  </div>
+  <div id="fill-container"></div>
+  <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap">
+    <button class="btn btn-cyan" onclick="checkAllFill()">✅ تحقق من الإجابات</button>
+    <button class="btn btn-orange" onclick="resetFill()">🔄 إعادة</button>
+    <button class="btn btn-purple" onclick="showAllAnswers()">👁️ إظهار الإجابات</button>
+  </div>
+</div>
+
+<!-- ==================== CMD QUIZ ==================== -->
+<div id="section-cmdquiz" class="section">
+  <div class="section-title">
+    <h1>Command Practice</h1>
+    <p>تمرين عملي على الأوامر - اكتب الأمر الصحيح</p>
+  </div>
+  <div id="cmdquiz-container"></div>
+  <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap">
+    <button class="btn btn-green" onclick="checkAllCmds()">✅ تحقق من الأوامر</button>
+    <button class="btn btn-orange" onclick="resetCmds()">🔄 إعادة</button>
+    <button class="btn btn-purple" onclick="showAllCmdAnswers()">👁️ إظهار الإجابات</button>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+
+const flashcards = [
+  { en:"WHOIS", ar:"وِيز", def:"Protocol to retrieve domain registration details, ownership records, associated IPs, and historical domain information.", def_ar:"بروتوكول لاسترداد تفاصيل تسجيل النطاق، سجلات الملكية، IPs المرتبطة، والمعلومات التاريخية للنطاق." },
+  { en:"Footprinting", ar:"بصمة الهدف", def:"Systematic gathering of information about target systems. The first phase in ethical hacking methodology.", def_ar:"جمع منهجي للمعلومات عن الأنظمة المستهدفة. المرحلة الأولى في منهجية القرصنة الأخلاقية." },
+  { en:"OSINT", ar:"استخبارات مفتوحة المصدر", def:"Open-Source Intelligence: Collection and analysis of publicly available data from online and offline sources without direct interaction.", def_ar:"استخبارات مفتوحة المصدر: جمع وتحليل البيانات المتاحة للعموم من مصادر إلكترونية وغير إلكترونية دون تفاعل مباشر." },
+  { en:"Passive Footprinting", ar:"الاستطلاع السلبي", def:"Information gathering with NO direct interaction with the target. Uses OSINT: search engines, social media, public records.", def_ar:"جمع المعلومات دون تفاعل مباشر مع الهدف. يستخدم OSINT: محركات البحث، التواصل الاجتماعي، السجلات العامة." },
+  { en:"Active Footprinting", ar:"الاستطلاع النشط", def:"Direct engagement with target systems. Includes banner grabbing, Nmap, social engineering. Requires written authorization (ROE).", def_ar:"تفاعل مباشر مع الأنظمة المستهدفة. يشمل جلب البانرات، Nmap، الهندسة الاجتماعية. يتطلب تفويضاً مكتوباً." },
+  { en:"A Record", ar:"سجل A", def:"DNS record mapping a domain name to an IPv4 address. Example: example.com → 93.184.216.34", def_ar:"سجل DNS يُخطط اسم النطاق إلى عنوان IPv4. مثال: example.com → 93.184.216.34" },
+  { en:"MX Record", ar:"سجل MX", def:"Mail Exchange DNS record. Specifies the mail server responsible for accepting email messages for a domain.", def_ar:"سجل DNS لتبادل البريد. يُحدد خادم البريد المسؤول عن استقبال رسائل البريد الإلكتروني لنطاق معين." },
+  { en:"NS Record", ar:"سجل NS", def:"Name Server DNS record. Specifies the authoritative DNS servers for a domain.", def_ar:"سجل خادم الأسماء. يُحدد خوادم DNS الموثوقة لنطاق معين." },
+  { en:"PTR Record", ar:"سجل PTR", def:"Pointer DNS record used for reverse DNS lookup. Maps IP address to domain name (opposite of A record).", def_ar:"سجل DNS للبحث العكسي. يُخطط عنوان IP إلى اسم نطاق (عكس سجل A)." },
+  { en:"TXT Record", ar:"سجل TXT", def:"Text DNS record. Used for SPF, DKIM configurations and domain verification.", def_ar:"سجل DNS نصي. يُستخدم لإعدادات SPF وDKIM والتحقق من النطاق." },
+  { en:"Zone Transfer (AXFR)", ar:"نقل المنطقة", def:"Dumps all information from a nameserver. Security vulnerability when misconfigured to allow public access.", def_ar:"يُفرغ كل المعلومات من خادم الأسماء. ثغرة أمنية عند السماح بالوصول العام بإعداد خاطئ." },
+  { en:"Google Dorking", ar:"قرصنة جوجل", def:"Using advanced Google search operators to find sensitive indexed information. A passive reconnaissance technique.", def_ar:"استخدام عوامل البحث المتقدمة في جوجل للعثور على معلومات حساسة مُفهرسة. تقنية استطلاع سلبي." },
+  { en:"SPF", ar:"إطار سياسة المرسل", def:"Sender Policy Framework: Specifies which mail servers are allowed to send email for your domain. Prevents email spoofing.", def_ar:"إطار سياسة المرسل: يُحدد خوادم البريد المسموح لها بإرسال بريد نطاقك. يمنع انتحال هوية البريد." },
+  { en:"DKIM", ar:"بريد مُعرَّف بمفاتيح النطاق", def:"DomainKeys Identified Mail: Adds a digital signature to outgoing emails to prove integrity and authenticity.", def_ar:"يُضيف توقيعاً رقمياً للبريد الصادر لإثبات السلامة والأصالة." },
+  { en:"DMARC", ar:"مصادقة رسائل المجال", def:"Domain-based Message Authentication: Policy for what to do if SPF and/or DKIM fail. Protects against phishing.", def_ar:"سياسة لما يجب فعله إذا فشل SPF و/أو DKIM. يحمي من التصيد الاحتيالي." },
+  { en:"theHarvester", ar:"ذا هارفستر", def:"OSINT tool for gathering email addresses, subdomains, and other domain intelligence from public sources.", def_ar:"أداة OSINT لجمع عناوين البريد الإلكتروني والنطاقات الفرعية من المصادر العامة." },
+  { en:"Maltego", ar:"مالتيجو", def:"Open-source intelligence and forensics application. Graph-based visual relationship mapping with 400+ transforms.", def_ar:"تطبيق استخبارات مفتوحة المصدر وجنائيات. رسم خرائط مرئية للعلاقات مع أكثر من 400 تحويل." },
+  { en:"Recon-ng", ar:"ريكون-إن-جي", def:"Full-featured web reconnaissance framework with modular architecture similar to Metasploit. 200+ modules.", def_ar:"إطار استطلاع ويب متكامل بهندسة معيارية مشابهة لـ Metasploit. أكثر من 200 وحدة." },
+  { en:"Shodan", ar:"شودان", def:"Search engine for Internet-connected devices. Discovers servers, webcams, routers, and IoT devices worldwide.", def_ar:"محرك بحث للأجهزة المتصلة بالإنترنت. يكشف الخوادم، الكاميرات، أجهزة التوجيه، وأجهزة إنترنت الأشياء." },
+  { en:"Forward-Confirmed DNS", ar:"DNS مؤكَّد أمامياً", def:"When A record points back to same IP as PTR record. Important for email servers and security validation.", def_ar:"عندما يُعيد سجل A الإشارة إلى نفس IP في سجل PTR. مهم لخوادم البريد والتحقق الأمني." },
+  { en:"dig +trace", ar:"تتبع مسار الحل", def:"DIG option to show complete DNS resolution path: Root → TLD → Authoritative → Answer", def_ar:"خيار DIG لإظهار مسار حل DNS الكامل: Root → TLD → موثوق → إجابة" },
+  { en:"Metadata (EXIF)", ar:"البيانات الوصفية", def:"Hidden data in files including GPS coordinates, author details, software versions, creation timestamps.", def_ar:"بيانات مخفية في الملفات تشمل إحداثيات GPS، تفاصيل المؤلف، إصدارات البرامج، الطوابع الزمنية." },
+  { en:"robots.txt", ar:"ملف robots.txt", def:"Public file that tells web crawlers what they may or may not crawl. Used to prevent indexing of sensitive content.", def_ar:"ملف عام يُخبر زواحف الويب بما يمكنهم أو لا يمكنهم زحفه. يُستخدم لمنع فهرسة المحتوى الحساس." },
+  { en:"Typosquatting", ar:"تربص بالأخطاء المطبعية", def:"Registering domain names similar to popular sites to capture mistyped traffic. A social engineering technique.", def_ar:"تسجيل أسماء نطاقات مشابهة للمواقع الشهيرة لالتقاط حركة المرور المكتوبة بشكل خاطئ." },
+  { en:"Pretexting", ar:"صنع الذرائع", def:"Social engineering technique of creating fabricated scenarios to gain trust and extract information.", def_ar:"أسلوب هندسة اجتماعية لابتكار سيناريوهات مصطنعة لكسب الثقة واستخراج المعلومات." },
+  { en:"AXFR", ar:"بروتوكول نقل المنطقة", def:"DNS zone transfer protocol. Intended for synchronization between primary and secondary DNS servers. Often misconfigured.", def_ar:"بروتوكول نقل منطقة DNS. مخصص للمزامنة بين خوادم DNS الأساسية والثانوية. كثيراً ما يُهيَّأ بشكل خاطئ." },
+  { en:"Subdomain", ar:"النطاق الفرعي", def:"A subdivision of the main domain. Example: mail.example.com, admin.example.com. Discovered via DNS enumeration.", def_ar:"قسم فرعي من النطاق الرئيسي. مثال: mail.example.com. يُكتشف عبر تعداد DNS." },
+  { en:"OSRFramework", ar:"إطار OSR", def:"Collection of OSINT tools: usufy (usernames), mailfy (emails), searchfy (names), domainfy (domains), phonefy (phones).", def_ar:"مجموعة أدوات OSINT: usufy (مستخدمون)، mailfy (إيميلات)، searchfy (أسماء)، domainfy (نطاقات)." },
+  { en:"Reverse DNS Lookup", ar:"البحث العكسي في DNS", def:"Converting an IP address back to a domain name using PTR records. dig -x IP_ADDRESS", def_ar:"تحويل عنوان IP إلى اسم نطاق باستخدام سجلات PTR. الأمر: dig -x IP_ADDRESS" },
+  { en:"Intelligence Gathering Cycle", ar:"دورة جمع الاستخبارات", def:"Passive → Active → Analysis → Reporting. The systematic process of footprinting a target.", def_ar:"سلبي ← نشط ← تحليل ← تقرير. العملية المنهجية لبصمة الهدف." }
+];
+
+const quizData = [
+  {
+    q:"What does WHOIS protocol retrieve?",
+    q_ar:"ماذا يسترد بروتوكول WHOIS؟",
+    options:["Domain registration details, ownership, and IP info","Only IP addresses","Only DNS records","Email server information"],
+    options_ar:["تفاصيل تسجيل النطاق، الملكية، معلومات IP","عناوين IP فقط","سجلات DNS فقط","معلومات خادم البريد فقط"],
+    correct:0,
+    explain:"WHOIS retrieves domain owner details, creation/expiration dates, name servers, and associated IPs.",
+    explain_ar:"يسترد WHOIS تفاصيل مالك النطاق، تواريخ الإنشاء والانتهاء، خوادم الأسماء، وعناوين IP المرتبطة."
+  },
+  {
+    q:"Which DIG flag shows ONLY the answer section with clean output?",
+    q_ar:"أي علامة DIG تُظهر قسم الإجابة فقط بخرج نظيف؟",
+    options:["dig +noall +answer example.com","dig +trace example.com","dig -x example.com","dig +short +noall"],
+    options_ar:["dig +noall +answer example.com","dig +trace example.com","dig -x example.com","dig +short +noall"],
+    correct:0,
+    explain:"+noall hides all sections, then +answer shows only the answer section. Combined = clean output.",
+    explain_ar:"+noall يخفي كل الأقسام، ثم +answer يُظهر قسم الإجابة فقط. معاً = خرج نظيف."
+  },
+  {
+    q:"What DNS record type is used for Reverse DNS lookup?",
+    q_ar:"ما نوع سجل DNS المستخدم للبحث العكسي؟",
+    options:["PTR Record","A Record","MX Record","CNAME Record"],
+    options_ar:["سجل PTR","سجل A","سجل MX","سجل CNAME"],
+    correct:0,
+    explain:"PTR (Pointer) records map IP addresses to domain names, the reverse of A records.",
+    explain_ar:"سجلات PTR تُخطط عناوين IP إلى أسماء النطاقات، وهو عكس سجلات A."
+  },
+  {
+    q:"Which Google Dorking operator searches within a specific domain?",
+    q_ar:"أي عامل Google Dorking يبحث داخل نطاق محدد؟",
+    options:["site:","intitle:","inurl:","filetype:"],
+    options_ar:["site:","intitle:","inurl:","filetype:"],
+    correct:0,
+    explain:"site: limits search results to a specific domain. Example: site:example.com",
+    explain_ar:"site: يُقيِّد نتائج البحث بنطاق محدد. مثال: site:example.com"
+  },
+  {
+    q:"What is the command to attempt a DNS zone transfer?",
+    q_ar:"ما الأمر المستخدم لمحاولة نقل منطقة DNS؟",
+    options:["dig @ns1.example.com example.com axfr","nslookup -type=axfr example.com","dig example.com +zone","whois example.com axfr"],
+    options_ar:["dig @ns1.example.com example.com axfr","nslookup -type=axfr example.com","dig example.com +zone","whois example.com axfr"],
+    correct:0,
+    explain:"AXFR is the DNS zone transfer protocol. The command is: dig @[nameserver] [domain] axfr",
+    explain_ar:"AXFR هو بروتوكول نقل المنطقة. الأمر: dig @[خادم_الأسماء] [النطاق] axfr"
+  },
+  {
+    q:"What does passive footprinting mean?",
+    q_ar:"ماذا يعني الاستطلاع السلبي؟",
+    options:["Gathering info without direct interaction with target","Directly scanning the target's ports","Sending requests to target servers","Social engineering attacks on staff"],
+    options_ar:["جمع المعلومات دون تفاعل مباشر مع الهدف","مسح منافذ الهدف مباشرة","إرسال طلبات لخوادم الهدف","هجمات هندسة اجتماعية على الموظفين"],
+    correct:0,
+    explain:"Passive footprinting uses OSINT sources (search engines, social media, public records) with NO direct target interaction.",
+    explain_ar:"الاستطلاع السلبي يستخدم مصادر OSINT (محركات البحث، التواصل الاجتماعي، السجلات العامة) دون تفاعل مباشر."
+  },
+  {
+    q:"Which email security protocol adds a digital signature to outgoing emails?",
+    q_ar:"أي بروتوكول أمان بريد يُضيف توقيعاً رقمياً للبريد الصادر؟",
+    options:["DKIM","SPF","DMARC","TLS"],
+    options_ar:["DKIM","SPF","DMARC","TLS"],
+    correct:0,
+    explain:"DKIM (DomainKeys Identified Mail) adds a digital signature to verify email integrity and authenticity.",
+    explain_ar:"DKIM يُضيف توقيعاً رقمياً للتحقق من سلامة وأصالة البريد الإلكتروني."
+  },
+  {
+    q:"What tool is best for visual relationship mapping in OSINT?",
+    q_ar:"ما الأداة الأفضل لرسم خرائط العلاقات المرئية في OSINT؟",
+    options:["Maltego","Nmap","Wireshark","theHarvester"],
+    options_ar:["Maltego","Nmap","Wireshark","theHarvester"],
+    correct:0,
+    explain:"Maltego specializes in graph-based visual relationship mapping with 400+ transforms.",
+    explain_ar:"تتخصص Maltego في رسم خرائط العلاقات المرئية القائمة على الرسم البياني مع أكثر من 400 تحويل."
+  },
+  {
+    q:"What does 'dig +trace example.com' show?",
+    q_ar:"ماذا يُظهر الأمر 'dig +trace example.com'؟",
+    options:["Complete DNS resolution path from Root to Authoritative","Only the answer section","Reverse DNS lookup","Zone transfer attempt"],
+    options_ar:["مسار حل DNS الكامل من الجذر إلى الموثوق","قسم الإجابة فقط","بحث DNS عكسي","محاولة نقل المنطقة"],
+    correct:0,
+    explain:"dig +trace shows the complete path: Root → TLD → Authoritative → Answer, useful for DNS troubleshooting.",
+    explain_ar:"dig +trace يُظهر المسار الكامل: Root → TLD → Authoritative → Answer، مفيد لاستكشاف أخطاء DNS."
+  },
+  {
+    q:"Which SPF record prevents email spoofing?",
+    q_ar:"أي بروتوكول يمنع انتحال هوية البريد الإلكتروني؟",
+    options:["SPF (Sender Policy Framework)","DKIM","DMARC","DNSSEC"],
+    options_ar:["SPF (إطار سياسة المرسل)","DKIM","DMARC","DNSSEC"],
+    correct:0,
+    explain:"SPF specifies which mail servers are allowed to send email for your domain, preventing spoofing.",
+    explain_ar:"SPF يُحدد خوادم البريد المسموح لها بإرسال بريد نطاقك، مما يمنع انتحال الهوية."
+  },
+  {
+    q:"Which tool is specifically a search engine for internet-connected devices?",
+    q_ar:"أي أداة هي محرك بحث خاص بالأجهزة المتصلة بالإنترنت؟",
+    options:["Shodan","Google","Maltego","Recon-ng"],
+    options_ar:["Shodan","Google","Maltego","Recon-ng"],
+    correct:0,
+    explain:"Shodan indexes internet-connected devices: servers, webcams, routers, IoT devices worldwide.",
+    explain_ar:"Shodan يُفهرس الأجهزة المتصلة بالإنترنت: خوادم، كاميرات، أجهزة توجيه، أجهزة إنترنت الأشياء حول العالم."
+  },
+  {
+    q:"What command performs a reverse DNS lookup?",
+    q_ar:"ما الأمر الذي يُجري بحثاً DNS عكسياً؟",
+    options:["dig -x [IP_ADDRESS]","dig example.com PTR","nslookup -reverse","whois -x [IP]"],
+    options_ar:["dig -x [عنوان_IP]","dig example.com PTR","nslookup -reverse","whois -x [IP]"],
+    correct:0,
+    explain:"dig -x IP_ADDRESS queries the PTR record to resolve an IP address back to a domain name.",
+    explain_ar:"dig -x IP_ADDRESS يستعلم سجل PTR لتحويل عنوان IP إلى اسم نطاق."
+  },
+  {
+    q:"What is the primary security risk of a misconfigured DNS zone transfer?",
+    q_ar:"ما الخطر الأمني الرئيسي من نقل منطقة DNS ذات إعداد خاطئ؟",
+    options:["Reveals complete domain infrastructure to anyone","Causes DNS server crash","Blocks legitimate DNS queries","Deletes all DNS records"],
+    options_ar:["يكشف البنية التحتية الكاملة للنطاق لأي شخص","يُسبب تعطل خادم DNS","يحجب استعلامات DNS الشرعية","يحذف كل سجلات DNS"],
+    correct:0,
+    explain:"A misconfigured zone transfer allows anyone to download all DNS records, revealing the complete infrastructure.",
+    explain_ar:"نقل المنطقة ذو الإعداد الخاطئ يسمح لأي شخص بتنزيل كل سجلات DNS، كاشفاً البنية التحتية الكاملة."
+  },
+  {
+    q:"Which Google Dork finds login pages on a specific site?",
+    q_ar:"أي Google Dork يجد صفحات تسجيل الدخول على موقع محدد؟",
+    options:["intitle:\"login\" site:example.com","filetype:php site:example.com","intext:password example.com","inurl:login filetype:html"],
+    options_ar:["intitle:\"login\" site:example.com","filetype:php site:example.com","intext:password example.com","inurl:login filetype:html"],
+    correct:0,
+    explain:"intitle:\"login\" finds pages with 'login' in the title, site: limits to the specific domain.",
+    explain_ar:"intitle:\"login\" يجد الصفحات التي تحتوي كلمة 'login' في العنوان، site: يُقيِّد النطاق المحدد."
+  },
+  {
+    q:"In DIG output, which section contains the actual DNS response data?",
+    q_ar:"في خرج DIG، أي قسم يحتوي على بيانات استجابة DNS الفعلية؟",
+    options:["ANSWER Section","HEADER Section","AUTHORITY Section","QUESTION Section"],
+    options_ar:["قسم ANSWER","قسم HEADER","قسم AUTHORITY","قسم QUESTION"],
+    correct:0,
+    explain:"The ANSWER section contains the resolved DNS records - the main output information and target data.",
+    explain_ar:"قسم ANSWER يحتوي سجلات DNS المحلولة - معلومات الخرج الرئيسية وبيانات الهدف."
+  },
+  {
+    q:"What is Pretexting in social engineering?",
+    q_ar:"ما هو Pretexting في الهندسة الاجتماعية؟",
+    options:["Creating fabricated scenarios to gain trust and extract info","Sending phishing emails","Installing malware","Scanning for open ports"],
+    options_ar:["ابتكار سيناريوهات مصطنعة لكسب الثقة وانتزاع المعلومات","إرسال رسائل تصيد احتيالي","تثبيت البرامج الضارة","مسح المنافذ المفتوحة"],
+    correct:0,
+    explain:"Pretexting involves fabricating scenarios to manipulate targets into providing information.",
+    explain_ar:"يتضمن Pretexting ابتكار سيناريوهات لتحقيق الغرض وإقناع الأهداف بتقديم المعلومات."
+  },
+  {
+    q:"Which tool from OSRFramework checks username availability across platforms?",
+    q_ar:"أي أداة من OSRFramework تفحص توفر اسم المستخدم عبر المنصات؟",
+    options:["usufy.py","mailfy.py","searchfy.py","domainfy.py"],
+    options_ar:["usufy.py","mailfy.py","searchfy.py","domainfy.py"],
+    correct:0,
+    explain:"usufy.py checks username availability across hundreds of social media platforms and forums.",
+    explain_ar:"usufy.py يفحص توفر اسم المستخدم عبر مئات منصات التواصل الاجتماعي والمنتديات."
+  },
+  {
+    q:"What information is contained in EXIF metadata of images?",
+    q_ar:"ما المعلومات الموجودة في بيانات EXIF الوصفية للصور؟",
+    options:["GPS coordinates, camera info, timestamps","Only the image dimensions","File size and format","Color profile only"],
+    options_ar:["إحداثيات GPS، معلومات الكاميرا، الطوابع الزمنية","أبعاد الصورة فقط","حجم الملف وتنسيقه","ملف الألوان فقط"],
+    correct:0,
+    explain:"EXIF data includes GPS location, camera model, settings, date/time, and sometimes software used.",
+    explain_ar:"بيانات EXIF تشمل الموقع الجغرافي GPS، موديل الكاميرا، الإعدادات، التاريخ/الوقت، وأحياناً البرامج المستخدمة."
+  },
+  {
+    q:"What is the purpose of robots.txt?",
+    q_ar:"ما الغرض من ملف robots.txt؟",
+    options:["Tells web crawlers what they may or may not crawl","Blocks all hackers","Encrypts website content","Manages user authentication"],
+    options_ar:["يُخبر زواحف الويب بما يمكنهم أو لا يمكنهم زحفه","يحجب كل المخترقين","يُشفِّر محتوى الموقع","يدير مصادقة المستخدمين"],
+    correct:0,
+    explain:"robots.txt is a public file that instructs web crawlers (like Googlebot) about which pages to index.",
+    explain_ar:"robots.txt ملف عام يُوجِّه زواحف الويب (مثل Googlebot) بشأن الصفحات التي يمكن فهرستها."
+  },
+  {
+    q:"Which Recon-ng module discovers subdomains via Google?",
+    q_ar:"أي وحدة في Recon-ng تكتشف النطاقات الفرعية عبر جوجل؟",
+    options:["recon/domains-hosts/google_site","recon/contacts-credentials/hibp","recon/companies-domains/pen","reporting/html"],
+    options_ar:["recon/domains-hosts/google_site","recon/contacts-credentials/hibp","recon/companies-domains/pen","reporting/html"],
+    correct:0,
+    explain:"recon/domains-hosts/google_site uses Google site search to discover subdomains and hosts.",
+    explain_ar:"recon/domains-hosts/google_site يستخدم بحث موقع جوجل لاكتشاف النطاقات الفرعية والمضيفين."
+  },
+  {
+    q:"Active footprinting requires what legal document?",
+    q_ar:"ماذا يتطلب الاستطلاع النشط من ناحية قانونية؟",
+    options:["Written authorization (Rules of Engagement)","A paid subscription","Government clearance","Security certificate only"],
+    options_ar:["تفويض مكتوب (قواعد الاشتباك)","اشتراك مدفوع","تصريح حكومي","شهادة أمان فقط"],
+    correct:0,
+    explain:"Active footprinting requires written authorization (ROE - Rules of Engagement) before direct interaction with target systems.",
+    explain_ar:"الاستطلاع النشط يتطلب تفويضاً مكتوباً (قواعد الاشتباك - ROE) قبل التفاعل المباشر مع الأنظمة."
+  },
+  {
+    q:"What does the -x flag do in DIG?",
+    q_ar:"ماذا تفعل علامة -x في DIG؟",
+    options:["Performs reverse DNS lookup (IP to domain)","Excludes a specific record type","Shows extended output","Sets a specific DNS server"],
+    options_ar:["يُجري بحث DNS عكسي (IP إلى نطاق)","يستثني نوع سجل محدد","يُظهر خرجاً موسعاً","يُحدد خادم DNS محدد"],
+    correct:0,
+    explain:"dig -x IP_ADDRESS queries PTR records to perform reverse DNS lookup, converting IP to domain name.",
+    explain_ar:"dig -x IP_ADDRESS يستعلم سجلات PTR لإجراء بحث DNS عكسي، تحويل IP إلى اسم نطاق."
+  },
+  {
+    q:"What is Typosquatting?",
+    q_ar:"ما هو Typosquatting؟",
+    options:["Registering domain names similar to popular sites to capture mistyped traffic","Attacking websites via SQL injection","Stealing session cookies","DNS poisoning attack"],
+    options_ar:["تسجيل نطاقات مشابهة للمواقع الشهيرة لالتقاط الزيارات المكتوبة خاطئاً","مهاجمة المواقع عبر حقن SQL","سرقة كوكيز الجلسة","هجوم تسميم DNS"],
+    correct:0,
+    explain:"Typosquatting registers similar domain names (gooogle.com) to capture traffic from users who mistype URLs.",
+    explain_ar:"Typosquatting يُسجِّل أسماء نطاقات مشابهة لالتقاط زيارات المستخدمين الذين يكتبون العناوين خاطئاً."
+  },
+  {
+    q:"What is the correct DIG command to query Google's DNS?",
+    q_ar:"ما أمر DIG الصحيح للاستعلام من DNS جوجل؟",
+    options:["dig @8.8.8.8 example.com","dig -server 8.8.8.8 example.com","dig example.com server=8.8.8.8","dig +google example.com"],
+    options_ar:["dig @8.8.8.8 example.com","dig -server 8.8.8.8 example.com","dig example.com server=8.8.8.8","dig +google example.com"],
+    correct:0,
+    explain:"Use @ to specify a nameserver in DIG. dig @8.8.8.8 example.com queries Google's DNS (8.8.8.8).",
+    explain_ar:"استخدم @ لتحديد خادم الأسماء في DIG. dig @8.8.8.8 example.com يستعلم DNS جوجل (8.8.8.8)."
+  },
+  {
+    q:"Which OSINT source provides device discovery for IoT recon?",
+    q_ar:"أي مصدر OSINT يوفر اكتشاف الأجهزة لاستطلاع إنترنت الأشياء؟",
+    options:["Shodan","Maltego","theHarvester","Recon-ng"],
+    options_ar:["Shodan","Maltego","theHarvester","Recon-ng"],
+    correct:0,
+    explain:"Shodan is specifically designed to discover internet-connected devices including IoT, servers, and industrial systems.",
+    explain_ar:"Shodan مُصمَّم خصيصاً لاكتشاف الأجهزة المتصلة بالإنترنت بما فيها IoT والخوادم والأنظمة الصناعية."
+  }
+];
+
+const fillBlanks = [
+  { q:"The _____ protocol retrieves domain registration details and ownership records.", q_ar:"بروتوكول _____ يسترد تفاصيل تسجيل النطاق وسجلات الملكية.", answer:"WHOIS", hint:"بروتوكول استعلام النطاق" },
+  { q:"Passive footprinting uses _____ sources without direct interaction with the target.", q_ar:"الاستطلاع السلبي يستخدم مصادر _____ دون تفاعل مباشر مع الهدف.", answer:"OSINT", hint:"Open-Source Intelligence" },
+  { q:"The DNS record type _____ is used for reverse DNS lookup (IP to domain).", q_ar:"نوع سجل DNS _____ يُستخدم للبحث العكسي (IP إلى نطاق).", answer:"PTR", hint:"Pointer Record" },
+  { q:"The DIG flag _____ shows only the answer section with minimal output.", q_ar:"علامة DIG _____ تُظهر قسم الإجابة فقط.", answer:"+noall +answer", hint:"علامتان معاً" },
+  { q:"DNS Zone Transfer protocol is abbreviated as _____.", q_ar:"اختصار بروتوكول نقل منطقة DNS هو _____.", answer:"AXFR", hint:"اختصار من كلمتين" },
+  { q:"The DIG option _____ shows the complete DNS resolution path from root to authoritative.", q_ar:"خيار DIG _____ يُظهر مسار حل DNS الكامل من الجذر إلى الموثوق.", answer:"+trace", hint:"تتبع المسار" },
+  { q:"_____ adds a digital signature to outgoing emails to prove integrity.", q_ar:"_____ يُضيف توقيعاً رقمياً للبريد الصادر لإثبات السلامة.", answer:"DKIM", hint:"DomainKeys Identified Mail" },
+  { q:"The Google Dorking operator _____ limits search to a specific domain.", q_ar:"عامل Google Dorking _____ يُقيِّد البحث بنطاق محدد.", answer:"site:", hint:"الأكثر استخداماً في Dorking" },
+  { q:"Maltego is used for visual _____ mapping of intelligence data.", q_ar:"تُستخدم Maltego لرسم خرائط _____ المرئية لبيانات الاستخبارات.", answer:"relationship", hint:"يربط الكيانات ببعضها" },
+  { q:"The DIG command for reverse lookup uses the flag _____.", q_ar:"أمر DIG للبحث العكسي يستخدم العلامة _____.", answer:"-x", hint:"حرف واحد" }
+];
+
+const cmdQuizData = [
+  { q:"Query the MX (mail) records for example.com using DIG", q_ar:"استعلم سجلات MX (البريد) لـ example.com باستخدام DIG", answer:"dig example.com MX", hint:"dig [domain] [type]" },
+  { q:"Perform a reverse DNS lookup on IP: 209.132.183.105", q_ar:"أجرِ بحثاً DNS عكسياً على IP: 209.132.183.105", answer:"dig -x 209.132.183.105", hint:"dig -x [IP]" },
+  { q:"Show ONLY the answer section for example.com using DIG", q_ar:"أظهر قسم الإجابة فقط لـ example.com باستخدام DIG", answer:"dig +noall +answer example.com", hint:"استخدم علامتين" },
+  { q:"Trace the full DNS resolution path for google.com", q_ar:"تتبع مسار حل DNS الكامل لـ google.com", answer:"dig +trace google.com", hint:"dig +trace [domain]" },
+  { q:"Attempt a DNS zone transfer for example.com from ns1.example.com", q_ar:"حاول نقل منطقة DNS لـ example.com من ns1.example.com", answer:"dig @ns1.example.com example.com axfr", hint:"dig @[nameserver] [domain] axfr" },
+  { q:"Query MX records for example.com using nslookup (single command)", q_ar:"استعلم سجلات MX لـ example.com باستخدام nslookup (أمر واحد)", answer:"nslookup -type=mx example.com", hint:"nslookup -type=[record] [domain]" },
+  { q:"Query example.com using Google's DNS server (8.8.8.8) with DIG", q_ar:"استعلم example.com باستخدام خادم DNS جوجل (8.8.8.8) مع DIG", answer:"dig @8.8.8.8 example.com", hint:"dig @[server] [domain]" },
+  { q:"Use theHarvester to gather emails for microsoft.com using Google", q_ar:"استخدم theHarvester لجمع إيميلات microsoft.com عبر جوجل", answer:"theHarvester -d microsoft.com -b google", hint:"theHarvester -d [domain] -b [source]" },
+  { q:"Get minimal/short output (IP only) for example.com using DIG", q_ar:"احصل على خرج مختصر (IP فقط) لـ example.com باستخدام DIG", answer:"dig +short example.com", hint:"dig +[flag] [domain]" },
+  { q:"Flush DNS cache in Windows Command Prompt", q_ar:"امسح كاش DNS في موجه أوامر Windows", answer:"ipconfig /flushdns", hint:"ipconfig /[command]" }
+];
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function showConcept(name) {
+  document.querySelectorAll('.concept-pane').forEach(p => p.style.display = 'none');
+  document.querySelectorAll('#section-concepts .sub-pill').forEach(p => p.classList.remove('active'));
+  document.getElementById('concept-' + name).style.display = 'block';
+  event.target.classList.add('active');
+}
+
+function showCmd(name) {
+  document.querySelectorAll('#section-commands .concept-pane').forEach(p => p.style.display = 'none');
+  document.querySelectorAll('#section-commands .sub-pill').forEach(p => p.classList.remove('active'));
+  document.getElementById('cmd-' + name).style.display = 'block';
+  event.target.classList.add('active');
+}
+
+function copyCmd(btn, text) {
+  navigator.clipboard.writeText(text).catch(()=>{});
+  btn.textContent = '✓ تم';
+  setTimeout(() => btn.textContent = 'نسخ', 1500);
+}
+
+// ============================================================
+// FLASHCARDS
+// ============================================================
+let fcIndex = 0;
+let fcOrder = [...Array(flashcards.length).keys()];
+let isFlipped = false;
+
+function renderCard() {
+  const card = flashcards[fcOrder[fcIndex]];
+  const fc = document.getElementById('flashcard');
+  if (isFlipped) { fc.classList.remove('flipped'); isFlipped = false; }
+  setTimeout(() => {
+    document.getElementById('fc-en').textContent = card.en;
+    document.getElementById('fc-ar-title').textContent = card.ar;
+    document.getElementById('fc-def').textContent = card.def;
+    document.getElementById('fc-def-ar').textContent = card.def_ar;
+    document.getElementById('fc-counter').textContent = (fcIndex+1) + ' / ' + flashcards.length;
+  }, 150);
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('flashcard').classList.toggle('flipped', isFlipped);
+}
+
+function nextCard() {
+  fcIndex = (fcIndex + 1) % flashcards.length;
+  renderCard();
+}
+
+function prevCard() {
+  fcIndex = (fcIndex - 1 + flashcards.length) % flashcards.length;
+  renderCard();
+}
+
+function shuffleCards() {
+  for(let i = fcOrder.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [fcOrder[i], fcOrder[j]] = [fcOrder[j], fcOrder[i]];
+  }
+  fcIndex = 0;
+  renderCard();
+}
+
+// ============================================================
+// QUIZ
+// ============================================================
+let quizOrder = [], quizIdx = 0, quizScore = 0, quizAnswered = false;
+
+function initQuiz() {
+  quizOrder = [...Array(quizData.length).keys()].sort(() => Math.random()-0.5);
+  quizIdx = 0; quizScore = 0; quizAnswered = false;
+  document.getElementById('quiz-container').style.display = 'block';
+  document.getElementById('quiz-result').style.display = 'none';
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const qd = quizData[quizOrder[quizIdx]];
+  document.getElementById('quiz-bar').style.width = ((quizIdx/quizData.length)*100) + '%';
+  document.getElementById('quiz-q-num').textContent = 'السؤال ' + (quizIdx+1) + ' / ' + quizData.length;
+  document.getElementById('quiz-score').textContent = 'النتيجة: ' + quizScore;
+  document.getElementById('quiz-next-btn').style.display = 'none';
+  quizAnswered = false;
+
+  const opts = qd.options.map((o,i) => `
+    <div class="quiz-opt" onclick="selectAnswer(${i})">
+      <div class="opt-en">${o}</div>
+      <div class="opt-ar">${qd.options_ar[i]}</div>
+    </div>`).join('');
+
+  document.getElementById('quiz-question-box').innerHTML = `
+    <div class="quiz-q">
+      <div class="q-num">Q${quizIdx+1}</div>
+      <div class="q-text">${qd.q}</div>
+      <div class="q-text-ar">${qd.q_ar}</div>
+      <div class="quiz-options">${opts}</div>
+      <div class="quiz-explain" id="quiz-explain">
+        <strong>✅ Explanation | الشرح:</strong><br>
+        ${qd.explain}<br><br>
+        <strong>بالعربي:</strong> ${qd.explain_ar}
+      </div>
+    </div>`;
+}
+
+function selectAnswer(idx) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const qd = quizData[quizOrder[quizIdx]];
+  const opts = document.querySelectorAll('.quiz-opt');
+  opts.forEach((o,i) => {
+    o.classList.add('disabled');
+    if (i === qd.correct) o.classList.add('correct');
+    else if (i === idx && idx !== qd.correct) o.classList.add('wrong');
+  });
+  if (idx === qd.correct) quizScore++;
+  document.getElementById('quiz-explain').classList.add('show');
+  document.getElementById('quiz-score').textContent = 'النتيجة: ' + quizScore;
+  document.getElementById('quiz-next-btn').style.display = 'inline-flex';
+}
+
+function nextQuestion() {
+  quizIdx++;
+  if (quizIdx >= quizData.length) showResult();
+  else renderQuiz();
+}
+
+function showResult() {
+  document.getElementById('quiz-container').style.display = 'none';
+  document.getElementById('quiz-result').style.display = 'block';
+  const pct = Math.round((quizScore/quizData.length)*100);
+  document.getElementById('result-pct').textContent = pct + '%';
+  document.getElementById('result-sub').textContent = quizScore + ' / ' + quizData.length + ' إجابات صحيحة';
+  const msgs = pct>=90?['🏆 ممتاز! أنت جاهز للامتحان الحقيقي!','Outstanding! You are ready for the real exam!']:
+    pct>=75?['👏 رائع! راجع الأخطاء وستكون مثالياً','Great Work! Review wrong answers']:
+    pct>=60?['📚 استمر! أنت على الطريق الصحيح','Keep Studying! You are on track']:
+    ['🔄 حاول مجدداً! راجع البطاقات التعليمية','Try Again! Review the flashcards'];
+  document.getElementById('result-msg').textContent = msgs[0];
+}
+
+function resetQuiz() { initQuiz(); }
+
+// ============================================================
+// FILL IN THE BLANK
+// ============================================================
+function initFill() {
+  const container = document.getElementById('fill-container');
+  container.innerHTML = fillBlanks.map((fb,i) => `
+    <div class="fill-q" id="fill-${i}">
+      <div class="fq-text">${i+1}. ${fb.q}</div>
+      <div class="fq-text-ar">${fb.q_ar}</div>
+      <div class="hint-text">💡 Hint: ${fb.hint}</div>
+      <input class="fill-input" id="fill-inp-${i}" placeholder="اكتب الإجابة هنا..." autocomplete="off">
+      <div class="fill-feedback" id="fill-fb-${i}"></div>
+    </div>`).join('');
+}
+
+function checkAllFill() {
+  fillBlanks.forEach((fb,i) => {
+    const inp = document.getElementById('fill-inp-'+i);
+    const fb_el = document.getElementById('fill-fb-'+i);
+    const val = inp.value.trim().toLowerCase();
+    const ans = fb.answer.toLowerCase();
+    const correct = val === ans || ans.split(' ').some(a => val.includes(a));
+    inp.className = 'fill-input ' + (correct ? 'correct-input' : 'wrong-input');
+    fb_el.className = 'fill-feedback show ' + (correct ? 'ok' : 'err');
+    fb_el.textContent = correct ? '✅ صحيح! Correct!' : `❌ الإجابة الصحيحة: ${fb.answer}`;
+  });
+}
+
+function resetFill() {
+  fillBlanks.forEach((_,i) => {
+    document.getElementById('fill-inp-'+i).value = '';
+    document.getElementById('fill-inp-'+i).className = 'fill-input';
+    document.getElementById('fill-fb-'+i).className = 'fill-feedback';
+  });
+}
+
+function showAllAnswers() {
+  fillBlanks.forEach((fb,i) => {
+    document.getElementById('fill-inp-'+i).value = fb.answer;
+    document.getElementById('fill-inp-'+i).className = 'fill-input correct-input';
+    document.getElementById('fill-fb-'+i).className = 'fill-feedback show ok';
+    document.getElementById('fill-fb-'+i).textContent = '✅ الإجابة الصحيحة';
+  });
+}
+
+// ============================================================
+// CMD QUIZ
+// ============================================================
+function initCmdQuiz() {
+  const container = document.getElementById('cmdquiz-container');
+  container.innerHTML = cmdQuizData.map((cq,i) => `
+    <div class="cmd-practice" id="cmdq-${i}">
+      <div class="cmd-question">${i+1}. ${cq.q}</div>
+      <div class="cmd-question-ar">${cq.q_ar}</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px">💡 Hint: ${cq.hint}</div>
+      <div class="cmd-input-row">
+        <span style="color:var(--green);font-family:'JetBrains Mono',monospace;font-size:14px">$ </span>
+        <input class="cmd-input" id="cmd-inp-${i}" placeholder="اكتب الأمر هنا..." autocomplete="off" spellcheck="false">
+      </div>
+      <div class="cmd-feedback" id="cmd-fb-${i}"></div>
+    </div>`).join('');
+}
+
+function checkAllCmds() {
+  cmdQuizData.forEach((cq,i) => {
+    const inp = document.getElementById('cmd-inp-'+i);
+    const fb = document.getElementById('cmd-fb-'+i);
+    const val = inp.value.trim().toLowerCase().replace(/\s+/g,' ');
+    const ans = cq.answer.toLowerCase();
+    // flexible matching
+    const correct = val === ans || val.replace(/\s/g,'') === ans.replace(/\s/g,'');
+    inp.className = 'cmd-input ' + (correct ? 'correct-input' : 'wrong-input');
+    fb.className = 'cmd-feedback show ' + (correct ? 'ok' : 'err');
+    fb.textContent = correct ? '✅ Perfect! الأمر صحيح!' : `❌ الإجابة: ${cq.answer}`;
+  });
+}
+
+function resetCmds() {
+  cmdQuizData.forEach((_,i) => {
+    document.getElementById('cmd-inp-'+i).value = '';
+    document.getElementById('cmd-inp-'+i).className = 'cmd-input';
+    document.getElementById('cmd-fb-'+i).className = 'cmd-feedback';
+  });
+}
+
+function showAllCmdAnswers() {
+  cmdQuizData.forEach((cq,i) => {
+    document.getElementById('cmd-inp-'+i).value = cq.answer;
+    document.getElementById('cmd-inp-'+i).className = 'cmd-input correct-input';
+    document.getElementById('cmd-fb-'+i).className = 'cmd-feedback show ok';
+    document.getElementById('cmd-fb-'+i).textContent = '✅ الإجابة الصحيحة';
+  });
+}
+
+// ============================================================
+// INIT
+// ============================================================
+window.onload = () => {
+  initQuiz();
+  initFill();
+  initCmdQuiz();
+  renderCard();
+};
+</script>
+</body>
+</html>
